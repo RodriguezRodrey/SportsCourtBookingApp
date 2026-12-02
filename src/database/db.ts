@@ -11,13 +11,17 @@ import type {
   User,
   Venue,
 } from "./types";
+import { buildSeedVenues } from "./venues-data";
 
 /* ---------- Connection ---------- */
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
+// Change this name whenever you need a brand-new database (e.g. after editing the seed data).
+const DB_NAME = "courts_v3.db";
+
 function getDb() {
-  if (!dbPromise) dbPromise = SQLite.openDatabaseAsync("courts.db");
+  if (!dbPromise) dbPromise = SQLite.openDatabaseAsync(DB_NAME);
   return dbPromise;
 }
 
@@ -79,6 +83,19 @@ CREATE INDEX IF NOT EXISTS idx_bookings_court   ON bookings(venue_id, court_numb
 CREATE INDEX IF NOT EXISTS idx_bookings_contact ON bookings(contact_number, date);
 CREATE INDEX IF NOT EXISTS idx_bookings_user    ON bookings(user_id);
 CREATE INDEX IF NOT EXISTS idx_maint_venue      ON maintenance(venue_id, date);
+
+-- Safety net: the database itself refuses an overlapping booking on the same court.
+CREATE TRIGGER IF NOT EXISTS trg_no_court_overlap
+BEFORE INSERT ON bookings
+WHEN NEW.status = 'confirmed' AND EXISTS (
+  SELECT 1 FROM bookings
+  WHERE venue_id = NEW.venue_id AND court_number = NEW.court_number
+    AND date = NEW.date AND status = 'confirmed'
+    AND start_time < NEW.end_time AND NEW.start_time < end_time
+)
+BEGIN
+  SELECT RAISE(ABORT, 'COURT_OVERLAP');
+END;
 `;
 
 /* ---------- Row mappers (snake_case -> camelCase) ---------- */
@@ -140,53 +157,25 @@ export async function initDatabase(): Promise<void> {
 
 async function seedIfEmpty() {
   const db = await getDb();
-  const row = await db.getFirstAsync<{ n: number }>(
+
+  // Default accounts: change these before submission.
+  const users = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM users",
+  );
+  if (!users || users.n === 0) {
+    await createUser("Administrator", "admin@court.app", "admin123", "admin");
+    await createUser("User", "user@court.app", "user123", "user");
+  }
+
+  // Real venues from src/database/venues-data.ts
+  const venues = await db.getFirstAsync<{ n: number }>(
     "SELECT COUNT(*) AS n FROM venues",
   );
-  if (row && row.n > 0) return;
-
-  // Default admin account: change this before submission.
-  await createUser("Administrator", "admin@court.app", "admin123", "admin");
-  // Default user account: change this before submission.
-  await createUser("User", "user@court.app", "user123", "user");
-
-  // SAMPLE DATA: replace with the real venues your group collected.
-  const venues: NewVenue[] = [
-    {
-      name: "Sample Sports Complex",
-      location: "Tagum City",
-      sports: ["Basketball", "Volleyball"],
-      pricePerHour: 400,
-      openTime: "08:00",
-      closeTime: "22:00",
-      courtCount: 2,
-      bookingLink: null,
-      description: "Indoor courts with lights.",
-    },
-    {
-      name: "Sample Badminton Hall",
-      location: "Tagum City",
-      sports: ["Badminton"],
-      pricePerHour: 250,
-      openTime: "09:00",
-      closeTime: "21:00",
-      courtCount: 4,
-      bookingLink: null,
-      description: "Four wooden-floor badminton courts.",
-    },
-    {
-      name: "Sample Futsal Arena",
-      location: "Tagum City",
-      sports: ["Futsal", "Football"],
-      pricePerHour: 800,
-      openTime: "10:00",
-      closeTime: "23:00",
-      courtCount: 1,
-      bookingLink: null,
-      description: "Artificial turf, 5-a-side.",
-    },
-  ];
-  for (const v of venues) await createVenue(v);
+  if (!venues || venues.n === 0) {
+    await db.withTransactionAsync(async () => {
+      for (const v of buildSeedVenues()) await createVenue(v);
+    });
+  }
 }
 
 /* ---------- Users ---------- */
@@ -224,6 +213,13 @@ export async function loginUser(
     "SELECT * FROM users WHERE email = ? AND password_hash = ?",
     [email.trim().toLowerCase(), hash],
   );
+  return row ? toUser(row) : null;
+}
+
+/** Used to restore a saved session when the app starts. */
+export async function getUserById(id: number): Promise<User | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync("SELECT * FROM users WHERE id = ?", [id]);
   return row ? toUser(row) : null;
 }
 
@@ -302,6 +298,7 @@ export async function deleteVenue(id: number): Promise<void> {
 
 /* ---------- Bookings ---------- */
 
+/** Low-level insert. The screens should call bookCourt() instead, which runs the checks first. */
 export async function createBooking(b: NewBooking): Promise<number> {
   const db = await getDb();
   const res = await db.runAsync(
@@ -321,6 +318,56 @@ export async function createBooking(b: NewBooking): Promise<number> {
     ],
   );
   return res.lastInsertRowId;
+}
+
+export type BookingResult =
+  | { ok: true; id: number }
+  | {
+      ok: false;
+      reason:
+        | "INVALID_COURT"
+        | "OUT_OF_HOURS"
+        | "MAINTENANCE"
+        | "COURT_TAKEN"
+        | "CONTACT_BUSY"
+        | "UNKNOWN";
+    };
+
+/** Runs every check and the insert in one transaction. */
+export async function bookCourt(b: NewBooking): Promise<BookingResult> {
+  const venue = await getVenueById(b.venueId);
+  if (!venue || b.courtNumber < 1 || b.courtNumber > venue.courtCount)
+    return { ok: false, reason: "INVALID_COURT" };
+  if (b.startTime < venue.openTime || b.endTime > venue.closeTime)
+    return { ok: false, reason: "OUT_OF_HOURS" };
+
+  const db = await getDb();
+  let result: BookingResult = { ok: false, reason: "UNKNOWN" };
+  const { venueId, courtNumber, date, startTime, endTime, contactNumber } = b;
+
+  try {
+    await db.withTransactionAsync(async () => {
+      if ((await findMaintenanceConflicts(venueId, courtNumber, date, startTime, endTime)).length) {
+        result = { ok: false, reason: "MAINTENANCE" };
+        return;
+      }
+      if ((await findCourtConflicts(venueId, courtNumber, date, startTime, endTime)).length) {
+        result = { ok: false, reason: "COURT_TAKEN" };
+        return;
+      }
+      if ((await findContactConflicts(contactNumber, date, startTime, endTime)).length) {
+        result = { ok: false, reason: "CONTACT_BUSY" };
+        return;
+      }
+      result = { ok: true, id: await createBooking(b) };
+    });
+  } catch (err) {
+    // The trigger fired: someone else got the slot first.
+    if (err instanceof Error && err.message.includes("COURT_OVERLAP"))
+      return { ok: false, reason: "COURT_TAKEN" };
+    throw err;
+  }
+  return result;
 }
 
 export async function getBookingById(id: number): Promise<Booking | null> {
