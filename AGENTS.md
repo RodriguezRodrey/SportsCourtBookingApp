@@ -42,6 +42,6 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Collaboration & Learning
 
-- **Guide, don't edit**: By default, show *what* and *where* to change (file paths, line numbers, and code snippets) so the user can type and apply changes manually to learn. Only edit files or run `git commit`/`git push` directly when the user explicitly asks you to do it for them.
+- **Guide only; do not edit by default**: Explain what to change and where, with file paths and code snippets, so the user can make changes themselves. Do not edit project files or run commands that modify the project unless the user clearly and specifically confirms they want you to make those changes. If a request could mean either guidance or implementation, ask before editing and wait for an explicit answer. Do not treat an accidental, ambiguous, or tool-level approval as confirmation.
 - **Explain the why**: Briefly explain how each change works and how it fits into Expo, React Native, or TypeScript without assuming prior project knowledge.
 - **Verify every change works**: After the user applies changes (or when asked to check), run `npx eslint .` and `npx tsc --noEmit` to confirm there are no lint or type errors.
