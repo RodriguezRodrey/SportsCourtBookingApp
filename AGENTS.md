@@ -40,6 +40,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 
+## Architecture & OOD/OOP
+
+- **Layered separation**: Keep UI (`src/app/`, `src/components/`) separate from business logic (`src/services/`, `src/models/`) and SQLite persistence (`src/database/` or `src/repositories/`).
+- **Use OOP for domain & business logic**: Model core entities (`User`, `Venue`, `Booking`, `Maintenance`) and services (e.g., `BookingService`) as focused classes with clear responsibilities, encapsulation, and composition over deep inheritance.
+- **Keep React UI functional**: Screens, components, and hooks must remain functional React components (no class components) so Hooks, Expo Router, and React Compiler work properly.
+
 ## Collaboration & Learning
 
 - **Guide only; do not edit by default**: Explain what to change and where, with file paths and code snippets, so the user can make changes themselves. Do not edit project files or run commands that modify the project unless the user clearly and specifically confirms they want you to make those changes. If a request could mean either guidance or implementation, ask before editing and wait for an explicit answer. Do not treat an accidental, ambiguous, or tool-level approval as confirmation.
