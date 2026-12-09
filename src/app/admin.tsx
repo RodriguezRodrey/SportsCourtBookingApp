@@ -1,9 +1,11 @@
 import { useAuth } from "@/context/auth";
-import { getAllBookings, getVenues } from "@/database/db";
+import { cancelBooking, getAllBookings, getVenues } from "@/database/db";
 import type { Booking } from "@/database/types";
+import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -40,6 +42,23 @@ export default function AdminScreen() {
     }
   }
 
+  function handleCancelBooking(booking: Booking) {
+    Alert.alert(
+      "Cancel booking?",
+      `Cancel ${booking.venueName ?? "Venue"} (Court ${booking.courtNumber}) on ${booking.date}?`,
+      [
+        { text: "Keep", style: "cancel" },
+        {
+          text: "Cancel booking",
+          style: "destructive",
+          onPress: () => {
+            void cancelBooking(booking.id).then(loadDashboard);
+          },
+        },
+      ],
+    );
+  }
+
   useEffect(() => {
     let isActive = true;
 
@@ -74,11 +93,15 @@ export default function AdminScreen() {
     (booking) => booking.status === "confirmed",
   ).length;
 
+  if (!user) {
+    return <Redirect href="/login" />;
+  }
+  if (user.role !== "admin") {
+    return <Redirect href="/user" />;
+  }
+
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>SPORTS COURT BOOKING</Text>
@@ -121,9 +144,7 @@ export default function AdminScreen() {
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
           <Text style={styles.statLabel}>Venues</Text>
-          <Text style={styles.statValue}>
-            {isLoading ? "—" : venueCount}
-          </Text>
+          <Text style={styles.statValue}>{isLoading ? "—" : venueCount}</Text>
           <Text style={styles.statHint}>Available in the app</Text>
         </View>
         <View style={styles.statCard}>
@@ -134,6 +155,17 @@ export default function AdminScreen() {
           <Text style={styles.statHint}>Currently active</Text>
         </View>
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push("/admin-venues")}
+        style={({ pressed }) => [
+          styles.manageButton,
+          pressed && styles.buttonPressed,
+        ]}
+      >
+        <Text style={styles.manageButtonText}>Manage Venues</Text>
+      </Pressable>
 
       {error ? (
         <View style={styles.errorCard}>
@@ -176,16 +208,30 @@ export default function AdminScreen() {
                 {booking.courtNumber}
               </Text>
             </View>
-            <Text
-              style={[
-                styles.status,
-                booking.status === "confirmed"
-                  ? styles.confirmedStatus
-                  : styles.cancelledStatus,
-              ]}
-            >
-              {booking.status}
-            </Text>
+            <View style={styles.bookingActions}>
+              <Text
+                style={[
+                  styles.status,
+                  booking.status === "confirmed"
+                    ? styles.confirmedStatus
+                    : styles.cancelledStatus,
+                ]}
+              >
+                {booking.status}
+              </Text>
+              {booking.status === "confirmed" ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => handleCancelBooking(booking)}
+                  style={({ pressed }) => [
+                    styles.cancelButton,
+                    pressed && styles.buttonPressed,
+                  ]}
+                >
+                  <Text style={styles.cancelButtonText}>Cancel</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
         ))
       )}
@@ -382,5 +428,33 @@ const styles = StyleSheet.create({
   cancelledStatus: {
     color: "#B91C1C",
     backgroundColor: "#FEF2F2",
+  },
+  bookingActions: {
+    alignItems: "flex-end",
+    gap: 6,
+  },
+  cancelButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    backgroundColor: "#FEF2F2",
+  },
+  cancelButtonText: {
+    color: "#B91C1C",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  manageButton: {
+    backgroundColor: "#059669",
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  manageButtonText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "600",
   },
 });
