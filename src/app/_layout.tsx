@@ -1,3 +1,4 @@
+// src/app/_layout.tsx
 import { AuthProvider, useAuth } from "@/context/auth";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
@@ -6,7 +7,16 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { initDatabase } from "@/database/db";
 
 function AppNavigator() {
-  const { user } = useAuth();
+  const { user, isRestoring } = useAuth();
+
+  // Wait until the saved login has been checked
+  if (isRestoring) {
+    return (
+      <View style={styles.statusContainer}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   const homeRoute = user?.role === "admin" ? "/admin" : "/user";
   const userDeniedRoute = user ? "/admin" : "/login";
@@ -22,18 +32,29 @@ function AppNavigator() {
         <Stack.Screen name="register" />
       </Stack.Protected>
 
+      {/* Regular users */}
       <Stack.Protected
         guard={user?.role === "user"}
         redirectTo={userDeniedRoute}
       >
-        <Stack.Screen name="user" />
+        <Stack.Screen name="user" options={{ title: "Courts" }} />
+        <Stack.Screen name="book" options={{ title: "Book a court" }} />
+        <Stack.Screen name="review-booking" options={{ title: "Review booking" }} />
+        <Stack.Screen name="submit-booking" options={{ title: "Final estimate" }} />
+        <Stack.Screen
+          name="booking-confirmed"
+          options={{ title: "Booking confirmed", headerBackVisible: false }}
+        />
+        <Stack.Screen name="bookings" options={{ title: "My bookings" }} />
       </Stack.Protected>
 
+      {/* Admin */}
       <Stack.Protected
         guard={user?.role === "admin"}
         redirectTo={adminDeniedrRoute}
       >
         <Stack.Screen name="admin" />
+        <Stack.Screen name="admin-venues" />
       </Stack.Protected>
     </Stack>
   );
