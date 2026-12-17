@@ -1,20 +1,20 @@
 // src/app/book.tsx
 import {
-    getBookingsForVenueOnDate,
-    getMaintenanceByVenue,
-    getVenueById,
+  getBookingsForVenueOnDate,
+  getMaintenanceByVenue,
+  getVenueById,
 } from "@/database/db";
 import type { Booking, Maintenance, Venue } from "@/database/types";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 
 /* ---------- helpers ---------- */
@@ -50,7 +50,11 @@ function Chip({
       accessibilityState={{ selected: !!active, disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.chip, active && styles.chipActive, disabled && styles.chipDisabled]}
+      style={[
+        styles.chip,
+        active && styles.chipActive,
+        disabled && styles.chipDisabled,
+      ]}
     >
       <Text
         style={[
@@ -79,10 +83,21 @@ export default function BookScreen() {
   const dates = useMemo(() => {
     const today = new Date();
     return Array.from({ length: DAYS }, (_, i) => {
-      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+      const d = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() + i,
+      );
       return {
         key: toDateKey(d),
-        label: i === 0 ? "Today" : d.toLocaleDateString("en-PH", { weekday: "short", day: "numeric", month: "short" }),
+        label:
+          i === 0
+            ? "Today"
+            : d.toLocaleDateString("en-PH", {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              }),
       };
     });
   }, []);
@@ -100,13 +115,18 @@ export default function BookScreen() {
     let active = true;
     (async () => {
       try {
-        const [v, m] = await Promise.all([getVenueById(venueId), getMaintenanceByVenue(venueId)]);
+        const [v, m] = await Promise.all([
+          getVenueById(venueId),
+          getMaintenanceByVenue(venueId),
+        ]);
         if (!active) return;
         setVenue(v);
         setMaintenance(m);
         if (v) setActivity(v.sports[0] ?? "");
       } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : "Could not load venue.");
+        if (active) {
+          setError(e instanceof Error ? e.message : "Could not load venue.");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -117,17 +137,23 @@ export default function BookScreen() {
   }, [venueId]);
 
   /* load that day's bookings whenever the date changes */
-  const loadDay = useCallback(async () => {
-    try {
-      setDayBookings(await getBookingsForVenueOnDate(venueId, date));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load availability.");
-    }
-  }, [venueId, date]);
-
   useEffect(() => {
-    void loadDay();
-  }, [loadDay]);
+    let active = true;
+    getBookingsForVenueOnDate(venueId, date)
+      .then((rows) => {
+        if (active) setDayBookings(rows);
+      })
+      .catch((e: unknown) => {
+        if (active) {
+          setError(
+            e instanceof Error ? e.message : "Could not load availability.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [venueId, date]);
 
   /* blocked ranges for the selected court + date */
   const blocks = useMemo(() => {
@@ -135,7 +161,11 @@ export default function BookScreen() {
       .filter((b) => b.courtNumber === court)
       .map((b) => ({ s: toMin(b.startTime), e: toMin(b.endTime) }));
     const fromMaint = maintenance
-      .filter((m) => m.date === date && (m.courtNumber === null || m.courtNumber === court))
+      .filter(
+        (m) =>
+          m.date === date &&
+          (m.courtNumber === null || m.courtNumber === court),
+      )
       .map((m) => ({ s: toMin(m.startTime), e: toMin(m.endTime) }));
     return [...fromBookings, ...fromMaint];
   }, [dayBookings, maintenance, court, date]);
@@ -194,16 +224,25 @@ export default function BookScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.title}>{venue.name}</Text>
       <Text style={styles.muted}>
-        {venue.location} • {venue.openTime}–{venue.closeTime} • ₱{venue.pricePerHour}/hr
+        {venue.location} • {venue.openTime}–{venue.closeTime} • ₱
+        {venue.pricePerHour}/hr
       </Text>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Text style={styles.label}>Date</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+      >
         {dates.map((d) => (
           <Chip
             key={d.key}
@@ -222,17 +261,19 @@ export default function BookScreen() {
         <>
           <Text style={styles.label}>Court</Text>
           <View style={styles.wrap}>
-            {Array.from({ length: venue.courtCount }, (_, i) => i + 1).map((n) => (
-              <Chip
-                key={n}
-                label={`Court ${n}`}
-                active={n === court}
-                onPress={() => {
-                  setCourt(n);
-                  setStart(null);
-                }}
-              />
-            ))}
+            {Array.from({ length: venue.courtCount }, (_, i) => i + 1).map(
+              (n) => (
+                <Chip
+                  key={n}
+                  label={`Court ${n}`}
+                  active={n === court}
+                  onPress={() => {
+                    setCourt(n);
+                    setStart(null);
+                  }}
+                />
+              ),
+            )}
           </View>
         </>
       ) : null}
@@ -242,7 +283,12 @@ export default function BookScreen() {
           <Text style={styles.label}>Sport</Text>
           <View style={styles.wrap}>
             {venue.sports.map((s) => (
-              <Chip key={s} label={s} active={s === activity} onPress={() => setActivity(s)} />
+              <Chip
+                key={s}
+                label={s}
+                active={s === activity}
+                onPress={() => setActivity(s)}
+              />
             ))}
           </View>
         </>
@@ -265,7 +311,9 @@ export default function BookScreen() {
         ))}
       </View>
       {slots.every((t) => !isFree(t, t + 60)) ? (
-        <Text style={styles.muted}>No free slots on this court for this day. Try another date or court.</Text>
+        <Text style={styles.muted}>
+          No free slots on this court for this day. Try another date or court.
+        </Text>
       ) : null}
 
       {start !== null ? (
@@ -296,7 +344,9 @@ export default function BookScreen() {
 
       <View style={styles.summary}>
         <Text style={styles.summaryText}>
-          {start === null ? "Pick a start time to see the total" : `${toHHMM(start)}–${toHHMM(start + hours * 60)}`}
+          {start === null
+            ? "Pick a start time to see the total"
+            : `${toHHMM(start)}–${toHHMM(start + hours * 60)}`}
         </Text>
         <Text style={styles.summaryPrice}>₱{start === null ? 0 : total}</Text>
       </View>
@@ -316,13 +366,23 @@ export default function BookScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F8FAFC" },
   content: { padding: 20, paddingBottom: 40, gap: 10 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F8FAFC" },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F8FAFC",
+  },
   title: { fontSize: 24, fontWeight: "700", color: "#1E293B" },
   muted: { fontSize: 13, color: "#64748B" },
   label: { marginTop: 10, fontSize: 14, fontWeight: "600", color: "#334155" },
   row: { gap: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, backgroundColor: "#E2E8F0" },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+    backgroundColor: "#E2E8F0",
+  },
   chipActive: { backgroundColor: "#059669" },
   chipDisabled: { backgroundColor: "#F1F5F9" },
   chipText: { fontSize: 13, fontWeight: "600", color: "#334155" },
@@ -338,7 +398,13 @@ const styles = StyleSheet.create({
     color: "#0F172A",
     backgroundColor: "#FFFFFF",
   },
-  error: { color: "#B91C1C", backgroundColor: "#FEF2F2", padding: 10, borderRadius: 8, fontSize: 14 },
+  error: {
+    color: "#B91C1C",
+    backgroundColor: "#FEF2F2",
+    padding: 10,
+    borderRadius: 8,
+    fontSize: 14,
+  },
   summary: {
     marginTop: 14,
     flexDirection: "row",
@@ -350,7 +416,13 @@ const styles = StyleSheet.create({
   },
   summaryText: { color: "#047857", fontSize: 14, fontWeight: "600" },
   summaryPrice: { color: "#047857", fontSize: 20, fontWeight: "700" },
-  button: { backgroundColor: "#059669", paddingVertical: 14, borderRadius: 12, alignItems: "center", marginTop: 6 },
+  button: {
+    backgroundColor: "#059669",
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 6,
+  },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
 });

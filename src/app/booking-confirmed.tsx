@@ -4,7 +4,14 @@ import { getBookingById } from "@/database/db";
 import type { Booking } from "@/database/types";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 const toMin = (t: string) => {
   const [h, m] = t.split(":").map(Number);
@@ -63,8 +70,11 @@ export default function BookingConfirmedScreen() {
   if (!booking) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>We couldn't find that booking.</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.replace("/bookings")}>
+        <Text style={styles.muted}>We couldn&apos;t find that booking.</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.replace("/bookings")}
+        >
           <Text style={styles.link}>Go to my bookings</Text>
         </Pressable>
       </View>
@@ -79,7 +89,9 @@ export default function BookingConfirmedScreen() {
         <Text style={styles.check}>✓</Text>
       </View>
       <Text style={styles.title}>Booking confirmed</Text>
-      <Text style={styles.muted}>Reference BK-{String(booking.id).padStart(5, "0")}</Text>
+      <Text style={styles.muted}>
+        Reference BK-{String(booking.id).padStart(5, "0")}
+      </Text>
 
       <View style={styles.card}>
         <Text style={styles.venue}>{booking.venueName}</Text>
@@ -98,10 +110,18 @@ export default function BookingConfirmedScreen() {
         </View>
       </View>
 
-      <Pressable accessibilityRole="button" style={styles.button} onPress={() => router.replace("/bookings")}>
+      <Pressable
+        accessibilityRole="button"
+        style={styles.button}
+        onPress={() => router.replace("/bookings")}
+      >
         <Text style={styles.buttonText}>View my bookings</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" style={styles.secondary} onPress={() => router.replace("/user")}>
+      <Pressable
+        accessibilityRole="button"
+        style={styles.secondary}
+        onPress={() => router.replace("/user")}
+      >
         <Text style={styles.secondaryText}>Book another court</Text>
       </Pressable>
     </ScrollView>
@@ -111,7 +131,13 @@ export default function BookingConfirmedScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F8FAFC" },
   content: { padding: 20, paddingBottom: 40, alignItems: "center", gap: 10 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#F8FAFC" },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    backgroundColor: "#F8FAFC",
+  },
   badge: {
     width: 64,
     height: 64,
@@ -138,7 +164,13 @@ const styles = StyleSheet.create({
   venue: { fontSize: 17, fontWeight: "700", color: "#1E293B" },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 16 },
   rowLabel: { fontSize: 14, color: "#64748B" },
-  rowValue: { flex: 1, textAlign: "right", fontSize: 14, fontWeight: "600", color: "#334155" },
+  rowValue: {
+    flex: 1,
+    textAlign: "right",
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#334155",
+  },
   divider: { height: 1, backgroundColor: "#E2E8F0" },
   totalLabel: { fontSize: 15, fontWeight: "700", color: "#1E293B" },
   totalValue: { fontSize: 20, fontWeight: "700", color: "#059669" },

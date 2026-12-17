@@ -39,8 +39,14 @@ function AppNavigator() {
       >
         <Stack.Screen name="user" options={{ title: "Courts" }} />
         <Stack.Screen name="book" options={{ title: "Book a court" }} />
-        <Stack.Screen name="review-booking" options={{ title: "Review booking" }} />
-        <Stack.Screen name="submit-booking" options={{ title: "Final estimate" }} />
+        <Stack.Screen
+          name="review-booking"
+          options={{ title: "Review booking" }}
+        />
+        <Stack.Screen
+          name="submit-booking"
+          options={{ title: "Final estimate" }}
+        />
         <Stack.Screen
           name="booking-confirmed"
           options={{ title: "Booking confirmed", headerBackVisible: false }}
@@ -55,6 +61,7 @@ function AppNavigator() {
       >
         <Stack.Screen name="admin" />
         <Stack.Screen name="admin-venues" />
+        <Stack.Screen name="admin-maintenance" />
       </Stack.Protected>
     </Stack>
   );
