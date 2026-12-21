@@ -2,6 +2,7 @@
 // Install: npx expo install expo-sqlite expo-crypto
 import * as Crypto from "expo-crypto";
 import * as SQLite from "expo-sqlite";
+import { BookingModel } from "@/models/BookingModel";
 import type {
   Booking,
   Maintenance,
@@ -333,6 +334,23 @@ export type BookingResult =
         | "UNKNOWN";
     };
 
+export type RescheduleResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason:
+        | "BOOKING_NOT_FOUND"
+        | "NOT_BOOKING_OWNER"
+        | "BOOKING_NOT_UPCOMING"
+        | "INVALID_DATE"
+        | "INVALID_TIME"
+        | "INVALID_COURT"
+        | "OUT_OF_HOURS"
+        | "MAINTENANCE"
+        | "COURT_TAKEN"
+        | "CONTACT_BUSY";
+    };
+
 /** Runs every check and the insert in one transaction. */
 export async function bookCourt(b: NewBooking): Promise<BookingResult> {
   const venue = await getVenueById(b.venueId);
@@ -436,6 +454,7 @@ export async function cancelBooking(id: number): Promise<void> {
 
 export async function rescheduleBooking(
   id: number,
+  userId: number,
   changes: {
     courtNumber: number;
     date: string;
@@ -443,20 +462,116 @@ export async function rescheduleBooking(
     endTime: string;
     totalPrice: number;
   },
-): Promise<void> {
+): Promise<RescheduleResult> {
   const db = await getDb();
-  await db.runAsync(
-    `UPDATE bookings SET court_number=?, date=?, start_time=?, end_time=?, total_price=?
-     WHERE id=?`,
-    [
-      changes.courtNumber,
-      changes.date,
-      changes.startTime,
-      changes.endTime,
-      changes.totalPrice,
-      id,
-    ],
-  );
+  let result: RescheduleResult = { ok: false, reason: "BOOKING_NOT_FOUND" };
+  const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  const validDate = /^\d{4}-\d{2}-\d{2}$/;
+  const [year, month, day] = changes.date.split("-").map(Number);
+  const parsedDate = new Date(Date.UTC(year, month - 1, day));
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+  if (
+    !validDate.test(changes.date) ||
+    parsedDate.getUTCFullYear() !== year ||
+    parsedDate.getUTCMonth() !== month - 1 ||
+    parsedDate.getUTCDate() !== day ||
+    changes.date < todayKey
+  ) {
+    return { ok: false, reason: "INVALID_DATE" };
+  }
+  if (
+    !validTime.test(changes.startTime) ||
+    !validTime.test(changes.endTime) ||
+    changes.startTime >= changes.endTime
+  ) {
+    return { ok: false, reason: "INVALID_TIME" };
+  }
+
+  await db.withTransactionAsync(async () => {
+    const row = await db.getFirstAsync(
+      "SELECT * FROM bookings WHERE id = ?",
+      [id],
+    );
+    if (!row) {
+      result = { ok: false, reason: "BOOKING_NOT_FOUND" };
+      return;
+    }
+    const booking = toBooking(row);
+    if (booking.userId !== userId) {
+      result = { ok: false, reason: "NOT_BOOKING_OWNER" };
+      return;
+    }
+    if (booking.status !== "confirmed" || !new BookingModel(booking).isUpcoming()) {
+      result = { ok: false, reason: "BOOKING_NOT_UPCOMING" };
+      return;
+    }
+
+    const venue = await getVenueById(booking.venueId);
+    if (!venue || !Number.isInteger(changes.courtNumber) || changes.courtNumber < 1 || changes.courtNumber > venue.courtCount) {
+      result = { ok: false, reason: "INVALID_COURT" };
+      return;
+    }
+    if (changes.startTime < venue.openTime || changes.endTime > venue.closeTime) {
+      result = { ok: false, reason: "OUT_OF_HOURS" };
+      return;
+    }
+    if (
+      (await findMaintenanceConflicts(
+        booking.venueId,
+        changes.courtNumber,
+        changes.date,
+        changes.startTime,
+        changes.endTime,
+      )).length
+    ) {
+      result = { ok: false, reason: "MAINTENANCE" };
+      return;
+    }
+    if (
+      (await findCourtConflicts(
+        booking.venueId,
+        changes.courtNumber,
+        changes.date,
+        changes.startTime,
+        changes.endTime,
+        id,
+      )).length
+    ) {
+      result = { ok: false, reason: "COURT_TAKEN" };
+      return;
+    }
+    if (
+      (await findContactConflicts(
+        booking.contactNumber,
+        changes.date,
+        changes.startTime,
+        changes.endTime,
+        id,
+      )).length
+    ) {
+      result = { ok: false, reason: "CONTACT_BUSY" };
+      return;
+    }
+
+    await db.runAsync(
+      `UPDATE bookings SET court_number=?, date=?, start_time=?, end_time=?, total_price=?
+       WHERE id=? AND user_id=? AND status='confirmed'`,
+      [
+        changes.courtNumber,
+        changes.date,
+        changes.startTime,
+        changes.endTime,
+        changes.totalPrice,
+        id,
+        userId,
+      ],
+    );
+    result = { ok: true };
+  });
+
+  return result;
 }
 
 /* ---------- Queries for the validation checks ---------- */

@@ -52,6 +52,10 @@ function AppNavigator() {
           options={{ title: "Booking confirmed", headerBackVisible: false }}
         />
         <Stack.Screen name="bookings" options={{ title: "My bookings" }} />
+        <Stack.Screen
+          name="reschedule-booking"
+          options={{ title: "Reschedule booking" }}
+        />
       </Stack.Protected>
 
       {/* Admin */}

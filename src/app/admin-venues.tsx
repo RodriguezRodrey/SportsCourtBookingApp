@@ -10,14 +10,18 @@ import {
 } from "react-native";
 
 import { useAuth } from "@/context/auth";
-import { createVenue, deleteVenue, getVenues } from "@/database/db";
+import { VenueService } from "@/services/VenueService";
 import type { Venue } from "@/database/types";
 import { confirmDestructiveAction } from "@/utils/confirmation";
+
+const venueService = new VenueService();
 
 export default function AdminVenuesScreen() {
   const { user } = useAuth();
   const [venues, setVenues] = useState<Venue[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingVenueId, setEditingVenueId] = useState<number | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
@@ -30,14 +34,15 @@ export default function AdminVenuesScreen() {
   const [error, setError] = useState<string | null>(null);
 
   async function loadVenues() {
-    const rows = await getVenues();
+    const rows = await venueService.getVenues();
     setVenues(rows);
   }
 
   useEffect(() => {
     let isActive = true;
 
-    getVenues()
+    venueService
+      .getVenues()
       .then((rows) => {
         if (isActive) {
           setVenues(rows);
@@ -57,7 +62,34 @@ export default function AdminVenuesScreen() {
     return <Redirect href="/user" />;
   }
 
-  async function handleCreateVenue() {
+  function resetForm() {
+    setEditingVenueId(null);
+    setName("");
+    setLocation("");
+    setSportsText("");
+    setPriceText("");
+    setOpenTime("08:00");
+    setCloseTime("22:00");
+    setCourtsText("1");
+    setDescription("");
+    setError(null);
+  }
+
+  function startEditingVenue(venue: Venue) {
+    setEditingVenueId(venue.id);
+    setName(venue.name);
+    setLocation(venue.location);
+    setSportsText(venue.sports.join(", "));
+    setPriceText(String(venue.pricePerHour));
+    setOpenTime(venue.openTime);
+    setCloseTime(venue.closeTime);
+    setCourtsText(String(venue.courtCount));
+    setDescription(venue.description ?? "");
+    setError(null);
+    setShowForm(true);
+  }
+
+  async function handleSaveVenue() {
     const sports = sportsText
       .split(",")
       .map((s) => s.trim())
@@ -65,43 +97,39 @@ export default function AdminVenuesScreen() {
     const pricePerHour = Number(priceText);
     const courtCount = Number(courtsText);
 
-    if (
-      !name.trim() ||
-      !location.trim() ||
-      sports.length === 0 ||
-      Number.isNaN(pricePerHour) ||
-      pricePerHour < 0 ||
-      !Number.isInteger(courtCount) ||
-      courtCount < 1 ||
-      openTime >= closeTime
-    ) {
-      setError(
-        "Fill all required fields (valid price, court count >= 1, and openTime < closeTime).",
-      );
-      return;
-    }
-
     setError(null);
-    await createVenue({
-      name: name.trim(),
-      location: location.trim(),
-      sports,
-      pricePerHour,
-      openTime: openTime.trim(),
-      closeTime: closeTime.trim(),
-      courtCount,
-      bookingLink: null,
-      description: description.trim() || null,
-    });
+    setIsSaving(true);
+    try {
+      const input = {
+        name,
+        location,
+        sports,
+        pricePerHour,
+        openTime,
+        closeTime,
+        courtCount,
+        bookingLink: null,
+        description: description.trim() || null,
+      };
 
-    setName("");
-    setLocation("");
-    setSportsText("");
-    setPriceText("");
-    setCourtsText("1");
-    setDescription("");
-    setShowForm(false);
-    await loadVenues();
+      if (editingVenueId === null) {
+        await venueService.createVenue(input);
+      } else {
+        const currentVenue = venues.find((venue) => venue.id === editingVenueId);
+        await venueService.updateVenue(editingVenueId, {
+          ...input,
+          bookingLink: currentVenue?.bookingLink ?? null,
+        });
+      }
+
+      resetForm();
+      setShowForm(false);
+      await loadVenues();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save venue.");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   function handleDeleteVenue(venue: Venue) {
@@ -111,7 +139,8 @@ export default function AdminVenuesScreen() {
       cancelLabel: "Cancel",
       confirmLabel: "Delete",
       onConfirm: () => {
-        void deleteVenue(venue.id)
+        void venueService
+          .deleteVenue(venue.id)
           .then(loadVenues)
           .catch((err: unknown) => {
             setError(
@@ -129,7 +158,15 @@ export default function AdminVenuesScreen() {
         <Pressable
           accessibilityRole="button"
           style={styles.addButton}
-          onPress={() => setShowForm((prev) => !prev)}
+          onPress={() => {
+            if (showForm) {
+              resetForm();
+              setShowForm(false);
+            } else {
+              resetForm();
+              setShowForm(true);
+            }
+          }}
         >
           <Text style={styles.addButtonText}>
             {showForm ? "Close" : "+ Add Venue"}
@@ -141,6 +178,9 @@ export default function AdminVenuesScreen() {
 
       {showForm ? (
         <View style={styles.formCard}>
+          <Text style={styles.formTitle}>
+            {editingVenueId === null ? "Add venue" : "Edit venue"}
+          </Text>
           <TextInput
             style={styles.input}
             placeholder="Venue name"
@@ -199,11 +239,16 @@ export default function AdminVenuesScreen() {
           <Pressable
             accessibilityRole="button"
             style={styles.saveButton}
-            onPress={() => {
-              void handleCreateVenue();
-            }}
+            disabled={isSaving}
+            onPress={() => void handleSaveVenue()}
           >
-            <Text style={styles.saveButtonText}>Save Venue</Text>
+            <Text style={styles.saveButtonText}>
+              {isSaving
+                ? "Saving..."
+                : editingVenueId === null
+                  ? "Save Venue"
+                  : "Save Changes"}
+            </Text>
           </Pressable>
         </View>
       ) : null}
@@ -220,6 +265,13 @@ export default function AdminVenuesScreen() {
               {venue.sports.join(", ")} · {venue.openTime}–{venue.closeTime}
             </Text>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.editButton}
+            onPress={() => startEditingVenue(venue)}
+          >
+            <Text style={styles.editButtonText}>Edit</Text>
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             style={styles.deleteButton}
@@ -257,6 +309,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
+  formTitle: { fontSize: 16, fontWeight: "700", color: "#1E293B" },
   row: { flexDirection: "row", gap: 10 },
   half: { flex: 1 },
   input: {
@@ -310,4 +363,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
   },
+  editButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+  },
+  editButtonText: { color: "#047857", fontSize: 12, fontWeight: "600" },
 });

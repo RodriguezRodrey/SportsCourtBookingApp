@@ -70,7 +70,7 @@ export default function MyBookingsScreen() {
   const upcoming = bookings.filter(isUpcoming).reverse(); // soonest first
   const history = bookings.filter((b) => !isUpcoming(b));
 
-  const renderItem = (b: Booking, canCancel: boolean) => (
+  const renderItem = (b: Booking, canManage: boolean) => (
     <View key={b.id} style={styles.card}>
       <View style={styles.cardBody}>
         <Text style={styles.venue}>{b.venueName}</Text>
@@ -80,10 +80,23 @@ export default function MyBookingsScreen() {
         <Text style={styles.meta}>
           {b.date}, {b.startTime}–{b.endTime} • ₱{b.totalPrice}
         </Text>
-        {canCancel ? (
-          <Pressable accessibilityRole="button" onPress={() => confirmCancel(b)}>
-            <Text style={styles.cancel}>Cancel booking</Text>
-          </Pressable>
+        {canManage ? (
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({
+                  pathname: "/reschedule-booking",
+                  params: { id: String(b.id) },
+                })
+              }
+            >
+              <Text style={styles.reschedule}>Reschedule</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => confirmCancel(b)}>
+              <Text style={styles.cancel}>Cancel booking</Text>
+            </Pressable>
+          </View>
         ) : null}
       </View>
       <Text style={[styles.status, b.status === "confirmed" ? styles.ok : styles.bad]}>{b.status}</Text>
@@ -144,6 +157,8 @@ const styles = StyleSheet.create({
   venue: { fontSize: 15, fontWeight: "700", color: "#1E293B" },
   meta: { fontSize: 12, color: "#64748B" },
   cancel: { marginTop: 6, color: "#B91C1C", fontSize: 13, fontWeight: "600" },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
+  reschedule: { marginTop: 6, color: "#047857", fontSize: 13, fontWeight: "600" },
   status: {
     alignSelf: "flex-start",
     overflow: "hidden",
