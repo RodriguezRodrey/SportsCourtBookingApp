@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 import { Redirect } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -126,7 +127,7 @@ function DropdownField({
   );
 }
 
-export default function AdminVenuesScreen() {
+function AdminVenuesScreen() {
   const { user } = useAuth();
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
@@ -546,3 +547,5 @@ const styles = StyleSheet.create({
   },
   editButtonText: { color: "#047857", fontSize: 12, fontWeight: "600" },
 });
+
+export default withScreenTransition(AdminVenuesScreen);

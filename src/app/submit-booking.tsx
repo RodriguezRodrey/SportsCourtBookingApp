@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 // src/app/submit-booking.tsx
 import { useAuth } from "@/context/auth";
 import { getVenueById } from "@/database/db";
@@ -32,7 +33,7 @@ const toMin = (t: string) => {
   return h * 60 + m;
 };
 
-export default function SubmitBookingScreen() {
+function SubmitBookingScreen() {
   const { user } = useAuth();
   const p = useLocalSearchParams<Params>();
   const [venue, setVenue] = useState<Venue | null>(null);
@@ -200,3 +201,5 @@ const styles = StyleSheet.create({
   },
   secondaryText: { color: "#334155", fontSize: 16, fontWeight: "600" },
 });
+
+export default withScreenTransition(SubmitBookingScreen);

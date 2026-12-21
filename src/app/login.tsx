@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 import { useAuth } from "@/context/auth";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
@@ -12,7 +13,7 @@ import {
 
 import { loginUser } from "@/database/db";
 
-export default function LoginScreen() {
+function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -169,3 +170,5 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 });
+
+export default withScreenTransition(LoginScreen);

@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 // src/app/booking-confirmed.tsx
 import { useAuth } from "@/context/auth";
 import { bookingService } from "@/services/BookingService";
@@ -37,7 +38,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function BookingConfirmedScreen() {
+function BookingConfirmedScreen() {
   const { user } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -195,3 +196,5 @@ const styles = StyleSheet.create({
   },
   secondaryText: { color: "#334155", fontSize: 16, fontWeight: "600" },
 });
+
+export default withScreenTransition(BookingConfirmedScreen);

@@ -23,7 +23,7 @@ function AppNavigator() {
   const adminDeniedRoute = user ? "user" : "login";
 
   return (
-    <Stack>
+    <Stack screenOptions={{ animation: "none" }}>
       {/* Landing Screen */}
       <Stack.Screen name="index" />
 

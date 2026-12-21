@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 // src/app/book.tsx
 import {
   getMaintenanceByVenue,
@@ -72,7 +73,7 @@ function Chip({
 
 /* ---------- screen ---------- */
 
-export default function BookScreen() {
+function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const venueId = Number(id);
 
@@ -412,3 +413,5 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
 });
+
+export default withScreenTransition(BookScreen);

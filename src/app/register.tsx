@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -5,7 +6,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAuth } from "@/context/auth";
 import { createUser, loginUser } from "@/database/db";
 
-export default function RegisterScreen() {
+function RegisterScreen() {
   const { setUser } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -165,3 +166,5 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 });
+
+export default withScreenTransition(RegisterScreen);

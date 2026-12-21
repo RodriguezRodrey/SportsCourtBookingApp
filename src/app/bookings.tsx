@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 // src/app/bookings.tsx
 import { useAuth } from "@/context/auth";
 import { bookingService } from "@/services/BookingService";
@@ -22,7 +23,7 @@ function isUpcoming(b: Booking) {
   return new Date(y, m - 1, d, h, min).getTime() > Date.now();
 }
 
-export default function MyBookingsScreen() {
+function MyBookingsScreen() {
   const { user } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -177,3 +178,5 @@ const styles = StyleSheet.create({
   link: { color: "#059669", fontSize: 14, fontWeight: "600" },
   error: { color: "#B91C1C", backgroundColor: "#FEF2F2", padding: 10, borderRadius: 8, fontSize: 14 },
 });
+
+export default withScreenTransition(MyBookingsScreen);

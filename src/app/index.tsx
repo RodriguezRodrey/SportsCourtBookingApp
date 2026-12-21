@@ -1,8 +1,9 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 import { router } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 
-export default function Index() {
+function Index() {
   return (
     <View style={styles.container}>
       <Animated.View entering={FadeInDown.delay(400)}>
@@ -69,3 +70,5 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 });
+
+export default withScreenTransition(Index);

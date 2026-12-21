@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 import { useAuth } from "@/context/auth";
 import { getVenues } from "@/database/db";
 import type { Booking, Venue } from "@/database/types";
@@ -22,7 +23,7 @@ async function fetchDashboardData() {
   return { venues, bookings };
 }
 
-export default function AdminScreen() {
+function AdminScreen() {
   const { user, logout } = useAuth();
   const [venues, setVenues] = useState<Venue[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -530,3 +531,5 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 });
+
+export default withScreenTransition(AdminScreen);

@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 import {
   getMaintenanceByVenue,
   getVenueById,
@@ -43,7 +44,7 @@ const ERROR_MESSAGES: Record<
   CONTACT_BUSY: "This contact number already has an overlapping booking.",
 };
 
-export default function RescheduleBookingScreen() {
+function RescheduleBookingScreen() {
   const { user } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = Number(id);
@@ -430,3 +431,5 @@ const styles = StyleSheet.create({
   buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
   link: { color: "#059669", fontSize: 14, fontWeight: "600" },
 });
+
+export default withScreenTransition(RescheduleBookingScreen);

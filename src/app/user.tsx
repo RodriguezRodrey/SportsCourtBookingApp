@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 // src/app/user.tsx
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -7,7 +8,7 @@ import { useAuth } from "@/context/auth";
 import { getAllSports, getVenues } from "@/database/db";
 import type { Venue } from "@/database/types";
 
-export default function UserScreen() {
+function UserScreen() {
   const { user, logout } = useAuth();
   const [venues, setVenues] = useState<Venue[]>([]);
   const [sports, setSports] = useState<string[]>([]);
@@ -156,3 +157,5 @@ const styles = StyleSheet.create({
   tagText: { fontSize: 12, fontWeight: "600", color: "#047857" },
   bookLink: { marginTop: 6, color: "#059669", fontSize: 14, fontWeight: "600" },
 });
+
+export default withScreenTransition(UserScreen);

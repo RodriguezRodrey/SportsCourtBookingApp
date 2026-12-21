@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 import { useAuth } from "@/context/auth";
 import {
   addMaintenance,
@@ -38,7 +39,7 @@ function isValidDate(value: string) {
   );
 }
 
-export default function AdminMaintenanceScreen() {
+function AdminMaintenanceScreen() {
   const { user } = useAuth();
   const [venues, setVenues] = useState<Venue[]>([]);
   const [selectedVenueId, setSelectedVenueId] = useState<number | null>(null);
@@ -656,3 +657,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 });
+
+export default withScreenTransition(AdminMaintenanceScreen);

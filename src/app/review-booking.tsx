@@ -1,3 +1,4 @@
+import { withScreenTransition } from "@/components/ScreenTransition";
 // src/app/review-booking.tsx
 import { getVenueById } from "@/database/db";
 import type { Venue } from "@/database/types";
@@ -34,7 +35,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function ReviewBookingScreen() {
+function ReviewBookingScreen() {
   const p = useLocalSearchParams<Params>();
   const [venue, setVenue] = useState<Venue | null>(null);
   const [loading, setLoading] = useState(true);
@@ -147,3 +148,5 @@ const styles = StyleSheet.create({
   },
   secondaryText: { color: "#334155", fontSize: 16, fontWeight: "600" },
 });
+
+export default withScreenTransition(ReviewBookingScreen);
