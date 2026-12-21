@@ -20,7 +20,7 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 // Change this name whenever you need a brand-new database (e.g. after editing the seed data).
 const DB_NAME = "courts_v3.db";
 
-function getDb() {
+export function getDb() {
   if (!dbPromise) dbPromise = SQLite.openDatabaseAsync(DB_NAME);
   return dbPromise;
 }
@@ -347,15 +347,38 @@ export async function bookCourt(b: NewBooking): Promise<BookingResult> {
 
   try {
     await db.withTransactionAsync(async () => {
-      if ((await findMaintenanceConflicts(venueId, courtNumber, date, startTime, endTime)).length) {
+      if (
+        (
+          await findMaintenanceConflicts(
+            venueId,
+            courtNumber,
+            date,
+            startTime,
+            endTime,
+          )
+        ).length
+      ) {
         result = { ok: false, reason: "MAINTENANCE" };
         return;
       }
-      if ((await findCourtConflicts(venueId, courtNumber, date, startTime, endTime)).length) {
+      if (
+        (
+          await findCourtConflicts(
+            venueId,
+            courtNumber,
+            date,
+            startTime,
+            endTime,
+          )
+        ).length
+      ) {
         result = { ok: false, reason: "COURT_TAKEN" };
         return;
       }
-      if ((await findContactConflicts(contactNumber, date, startTime, endTime)).length) {
+      if (
+        (await findContactConflicts(contactNumber, date, startTime, endTime))
+          .length
+      ) {
         result = { ok: false, reason: "CONTACT_BUSY" };
         return;
       }
