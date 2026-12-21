@@ -224,6 +224,7 @@ export function buildSeedVenues(): NewVenue[] {
       courtCount: courts ? Number(courts[1]) : 1,
       bookingLink: INCLUDE_LINKS ? link : null,
       description: parts.join(" · "),
+      photos: [],
     };
   });
 }

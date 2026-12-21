@@ -12,6 +12,7 @@ interface VenueRow {
   court_count: number;
   booking_link: string | null;
   description: string | null;
+  photos: string;
 }
 
 function toVenue(row: VenueRow): Venue {
@@ -26,6 +27,7 @@ function toVenue(row: VenueRow): Venue {
     courtCount: row.court_count,
     bookingLink: row.booking_link,
     description: row.description,
+    photos: row.photos ? JSON.parse(row.photos) : [],
   };
 }
 
@@ -59,8 +61,8 @@ export class VenueRepository extends BaseRepository {
     const db = await this.getDatabase();
     const result = await db.runAsync(
       `INSERT INTO venues (name, location, sports, price_per_hour, open_time, close_time,
-                           court_count, booking_link, description)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                           court_count, booking_link, description, photos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         venue.name,
         venue.location,
@@ -71,6 +73,7 @@ export class VenueRepository extends BaseRepository {
         venue.courtCount,
         venue.bookingLink,
         venue.description,
+        JSON.stringify(venue.photos),
       ],
     );
 
@@ -81,7 +84,7 @@ export class VenueRepository extends BaseRepository {
     const db = await this.getDatabase();
     await db.runAsync(
       `UPDATE venues SET name=?, location=?, sports=?, price_per_hour=?, open_time=?,
-              close_time=?, court_count=?, booking_link=?, description=? WHERE id=?`,
+              close_time=?, court_count=?, booking_link=?, description=?, photos=? WHERE id=?`,
       [
         venue.name,
         venue.location,
@@ -92,6 +95,7 @@ export class VenueRepository extends BaseRepository {
         venue.courtCount,
         venue.bookingLink,
         venue.description,
+        JSON.stringify(venue.photos),
         id,
       ],
     );

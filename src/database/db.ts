@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS venues (
   close_time     TEXT NOT NULL,
   court_count    INTEGER NOT NULL DEFAULT 1 CHECK (court_count >= 1),
   booking_link   TEXT,
-  description    TEXT
+  description    TEXT,
+  photos         TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE TABLE IF NOT EXISTS bookings (
@@ -120,6 +121,7 @@ const toVenue = (r: any): Venue => ({
   courtCount: r.court_count,
   bookingLink: r.booking_link,
   description: r.description,
+  photos: r.photos ? JSON.parse(String(r.photos)) : [],
 });
 
 const toBooking = (r: any): Booking => ({
@@ -153,6 +155,10 @@ const toMaintenance = (r: any): Maintenance => ({
 export async function initDatabase(): Promise<void> {
   const db = await getDb();
   await db.execAsync(SCHEMA);
+  const venueColumns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(venues)");
+  if (!venueColumns.some((column) => column.name === "photos")) {
+    await db.execAsync("ALTER TABLE venues ADD COLUMN photos TEXT NOT NULL DEFAULT '[]'");
+  }
   await seedIfEmpty();
 }
 
@@ -255,8 +261,8 @@ export async function createVenue(v: NewVenue): Promise<number> {
   const db = await getDb();
   const res = await db.runAsync(
     `INSERT INTO venues (name, location, sports, price_per_hour, open_time, close_time,
-                         court_count, booking_link, description)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                         court_count, booking_link, description, photos)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       v.name,
       v.location,
@@ -267,6 +273,7 @@ export async function createVenue(v: NewVenue): Promise<number> {
       v.courtCount,
       v.bookingLink,
       v.description,
+      JSON.stringify(v.photos),
     ],
   );
   return res.lastInsertRowId;
@@ -276,7 +283,7 @@ export async function updateVenue(id: number, v: NewVenue): Promise<void> {
   const db = await getDb();
   await db.runAsync(
     `UPDATE venues SET name=?, location=?, sports=?, price_per_hour=?, open_time=?,
-            close_time=?, court_count=?, booking_link=?, description=? WHERE id=?`,
+            close_time=?, court_count=?, booking_link=?, description=?, photos=? WHERE id=?`,
     [
       v.name,
       v.location,
@@ -287,6 +294,7 @@ export async function updateVenue(id: number, v: NewVenue): Promise<void> {
       v.courtCount,
       v.bookingLink,
       v.description,
+      JSON.stringify(v.photos),
       id,
     ],
   );

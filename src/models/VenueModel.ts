@@ -12,6 +12,7 @@ export class VenueModel implements Venue {
   readonly courtCount: number;
   readonly bookingLink: string | null;
   readonly description: string | null;
+  readonly photos: string[];
 
   constructor(data: Venue) {
     this.id = data.id;
@@ -24,6 +25,7 @@ export class VenueModel implements Venue {
     this.courtCount = data.courtCount;
     this.bookingLink = data.bookingLink;
     this.description = data.description;
+    this.photos = [...data.photos];
   }
 
   static toMinutes(time: string): number {

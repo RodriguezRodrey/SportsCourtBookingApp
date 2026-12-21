@@ -2,6 +2,8 @@ import { withScreenTransition } from "@/components/ScreenTransition";
 import { Redirect } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
+  Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +12,8 @@ import {
   type ScrollViewInstance,
   View,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { File, Paths } from "expo-file-system";
 
 import { useAuth } from "@/context/auth";
 import { VenueService } from "@/services/VenueService";
@@ -143,6 +147,8 @@ function AdminVenuesScreen() {
   const [closeTime, setCloseTime] = useState("22:00");
   const [courtsText, setCourtsText] = useState("1");
   const [description, setDescription] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [isPickingPhotos, setIsPickingPhotos] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const locationOptions = [...new Set(venues.map((venue) => venue.location))].sort();
   const sportOptions = [...new Set(venues.flatMap((venue) => venue.sports))].sort();
@@ -192,6 +198,7 @@ function AdminVenuesScreen() {
     setCloseTime("22:00");
     setCourtsText("1");
     setDescription("");
+    setPhotos([]);
     setError(null);
   }
 
@@ -205,9 +212,48 @@ function AdminVenuesScreen() {
     setCloseTime(venue.closeTime);
     setCourtsText(String(venue.courtCount));
     setDescription(venue.description ?? "");
+    setPhotos(venue.photos);
     setError(null);
     setShowForm(true);
     scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  }
+
+  async function handleAddPhotos() {
+    const remaining = 6 - photos.length;
+    if (remaining <= 0) return;
+    setIsPickingPhotos(true);
+    setError(null);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: remaining,
+        quality: 0.75,
+        base64: Platform.OS === "web",
+      });
+      if (result.canceled) return;
+
+      const savedPhotos = await Promise.all(
+        result.assets.slice(0, remaining).map(async (asset, index) => {
+          if (Platform.OS === "web") {
+            if (!asset.base64) throw new Error("Could not read the selected photo.");
+            return `data:${asset.mimeType ?? "image/jpeg"};base64,${asset.base64}`;
+          }
+          const extension = asset.fileName?.split(".").pop()?.toLowerCase() || "jpg";
+          const destination = new File(
+            Paths.document,
+            `venue-photo-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}.${extension}`,
+          );
+          await new File(asset.uri).copy(destination);
+          return destination.uri;
+        }),
+      );
+      setPhotos((current) => [...current, ...savedPhotos]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add venue photos.");
+    } finally {
+      setIsPickingPhotos(false);
+    }
   }
 
   async function handleSaveVenue() {
@@ -231,6 +277,7 @@ function AdminVenuesScreen() {
         courtCount,
         bookingLink: null,
         description: description.trim() || null,
+        photos,
       };
 
       if (editingVenueId === null) {
@@ -375,6 +422,39 @@ function AdminVenuesScreen() {
             value={description}
             onChangeText={setDescription}
           />
+          <View style={styles.photoSection}>
+            <View style={styles.photoHeading}>
+              <Text style={styles.fieldLabel}>Venue photos ({photos.length}/6)</Text>
+              <Pressable
+                accessibilityRole="button"
+                disabled={isPickingPhotos || photos.length >= 6}
+                onPress={() => void handleAddPhotos()}
+                style={[styles.photoAddButton, (isPickingPhotos || photos.length >= 6) && styles.photoAddDisabled]}
+              >
+                <Text style={styles.photoAddText}>
+                  {isPickingPhotos ? "Adding..." : "+ Add photos"}
+                </Text>
+              </Pressable>
+            </View>
+            <Text style={styles.photoHint}>Choose up to 6 photos. Tap × to remove one.</Text>
+            {photos.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoList}>
+                {photos.map((photo, index) => (
+                  <View key={`${index}-${photo.slice(-24)}`} style={styles.photoPreviewWrap}>
+                    <Image source={{ uri: photo }} style={styles.photoPreview} />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove photo ${index + 1}`}
+                      onPress={() => setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))}
+                      style={styles.removePhotoButton}
+                    >
+                      <Text style={styles.removePhotoText}>×</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </ScrollView>
+            ) : null}
+          </View>
 
           <Pressable
             accessibilityRole="button"
@@ -449,6 +529,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
+  photoSection: { gap: 6 },
+  photoHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  photoAddButton: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 8, backgroundColor: "#ECFDF5" },
+  photoAddDisabled: { opacity: 0.5 },
+  photoAddText: { color: "#047857", fontSize: 12, fontWeight: "700" },
+  photoHint: { color: "#64748B", fontSize: 12 },
+  photoList: { gap: 8, paddingVertical: 4 },
+  photoPreviewWrap: { position: "relative" },
+  photoPreview: { width: 88, height: 68, borderRadius: 8, backgroundColor: "#E2E8F0" },
+  removePhotoButton: {
+    position: "absolute",
+    top: 3,
+    right: 3,
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+    backgroundColor: "rgba(15, 23, 42, 0.78)",
+  },
+  removePhotoText: { color: "#FFFFFF", fontSize: 17, lineHeight: 20, fontWeight: "600" },
   formTitle: { fontSize: 16, fontWeight: "700", color: "#1E293B" },
   fieldLabel: { color: "#334155", fontSize: 13, fontWeight: "600" },
   dropdownWrap: { gap: 5 },

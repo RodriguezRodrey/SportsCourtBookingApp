@@ -11,6 +11,7 @@ function normalizeVenue(input: NewVenue): NewVenue {
     closeTime: input.closeTime.trim(),
     bookingLink: input.bookingLink?.trim() || null,
     description: input.description?.trim() || null,
+    photos: [...input.photos],
   };
 }
 

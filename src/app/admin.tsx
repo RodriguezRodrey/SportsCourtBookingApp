@@ -1,4 +1,5 @@
 import { withScreenTransition } from "@/components/ScreenTransition";
+import CourtPhotoGallery from "@/components/CourtPhotoGallery";
 import { useAuth } from "@/context/auth";
 import { getVenues } from "@/database/db";
 import type { Booking, Venue } from "@/database/types";
@@ -218,19 +219,27 @@ function AdminScreen() {
         <>
           {venues.map((venue) => (
             <View key={venue.id} style={styles.venueCard}>
-              <View style={styles.bookingDetails}>
-                <Text style={styles.bookingVenue}>{venue.name}</Text>
-                <Text style={styles.bookingMeta}>{venue.location}</Text>
-                <Text style={styles.bookingMeta}>
-                  {venue.sports.join(", ")} · {venue.openTime}–{venue.closeTime}
-                </Text>
-              </View>
-              <View style={styles.venueSummary}>
-                <Text style={styles.venuePrice}>₱{venue.pricePerHour}/hr</Text>
-                <Text style={styles.bookingMeta}>
-                  {venue.courtCount} {venue.courtCount === 1 ? "court" : "courts"}
-                </Text>
-              </View>
+              <CourtPhotoGallery sports={venue.sports} venuePhotos={venue.photos} compact />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`View ${venue.name} details`}
+                onPress={() => router.push({ pathname: "/admin-venue-details", params: { id: String(venue.id) } })}
+                style={({ pressed }) => [styles.venueDetailsLink, pressed && styles.buttonPressed]}
+              >
+                <View style={styles.bookingDetails}>
+                  <Text style={styles.bookingVenue}>{venue.name}</Text>
+                  <Text style={styles.bookingMeta}>{venue.location}</Text>
+                  <Text style={styles.bookingMeta}>
+                    {venue.sports.join(", ")} · {venue.openTime}–{venue.closeTime}
+                  </Text>
+                </View>
+                <View style={styles.venueSummary}>
+                  <Text style={styles.venuePrice}>₱{venue.pricePerHour}/hr</Text>
+                  <Text style={styles.bookingMeta}>
+                    {venue.courtCount} {venue.courtCount === 1 ? "court" : "courts"}
+                  </Text>
+                </View>
+              </Pressable>
             </View>
           ))}
         </>
@@ -461,7 +470,7 @@ const styles = StyleSheet.create({
   venueCard: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "stretch",
     gap: 12,
     padding: 15,
     borderRadius: 14,
@@ -469,12 +478,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
+  venueDetailsLink: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   dashboardTabs: { flexDirection: "row", padding: 4, borderRadius: 11, backgroundColor: "#E2E8F0", gap: 4 },
   dashboardTab: { flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8 },
   dashboardTabActive: { backgroundColor: "#FFFFFF" },
   dashboardTabText: { color: "#64748B", fontSize: 13, fontWeight: "600" },
   dashboardTabTextActive: { color: "#047857" },
-  venueSummary: { alignItems: "flex-end", gap: 4 },
+  venueSummary: { alignItems: "flex-end", justifyContent: "center", gap: 4 },
   venuePrice: { color: "#059669", fontSize: 14, fontWeight: "700" },
   bookingVenue: {
     color: "#1E293B",

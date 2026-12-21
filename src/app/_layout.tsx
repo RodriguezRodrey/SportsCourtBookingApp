@@ -64,6 +64,7 @@ function AppNavigator() {
         redirectTo={adminDeniedRoute}
       >
         <Stack.Screen name="admin" />
+        <Stack.Screen name="admin-venue-details" options={{ title: "Venue details" }} />
         <Stack.Screen name="admin-venues" />
         <Stack.Screen name="admin-maintenance" />
       </Stack.Protected>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useAuth } from "@/context/auth";
+import CourtPhoto from "@/components/CourtPhoto";
 import { getAllSports, getVenues } from "@/database/db";
 import type { Venue } from "@/database/types";
 
@@ -77,27 +78,30 @@ function UserScreen() {
             style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
             onPress={() => router.push({ pathname: "/book", params: { id: String(item.id) } })}
           >
-            <View style={styles.cardHeader}>
-              <Text style={styles.venueName}>{item.name}</Text>
-              <Text style={styles.price}>₱{item.pricePerHour}/hr</Text>
+            <CourtPhoto sports={item.sports} photos={item.photos} style={styles.courtPhoto} />
+            <View style={styles.cardDetails}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.venueName}>{item.name}</Text>
+                <Text style={styles.price}>₱{item.pricePerHour}/hr</Text>
+              </View>
+
+              <Text style={styles.meta}>
+                {item.location} • {item.openTime}–{item.closeTime} • {item.courtCount}{" "}
+                {item.courtCount === 1 ? "court" : "courts"}
+              </Text>
+
+              {item.description ? <Text style={styles.description}>{item.description}</Text> : null}
+
+              <View style={styles.tagRow}>
+                {item.sports.map((sport) => (
+                  <View key={sport} style={styles.tag}>
+                    <Text style={styles.tagText}>{sport}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <Text style={styles.bookLink}>Book a court</Text>
             </View>
-
-            <Text style={styles.meta}>
-              {item.location} • {item.openTime}–{item.closeTime} • {item.courtCount}{" "}
-              {item.courtCount === 1 ? "court" : "courts"}
-            </Text>
-
-            {item.description ? <Text style={styles.description}>{item.description}</Text> : null}
-
-            <View style={styles.tagRow}>
-              {item.sports.map((sport) => (
-                <View key={sport} style={styles.tag}>
-                  <Text style={styles.tagText}>{sport}</Text>
-                </View>
-              ))}
-            </View>
-
-            <Text style={styles.bookLink}>Book a court</Text>
           </Pressable>
         )}
       />
@@ -139,14 +143,18 @@ const styles = StyleSheet.create({
   listContent: { gap: 12, paddingBottom: 24 },
   emptyText: { textAlign: "center", color: "#64748B", marginTop: 32 },
   card: {
+    flexDirection: "row",
+    alignItems: "flex-start",
     backgroundColor: "#FFFFFF",
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
     borderColor: "#E2E8F0",
-    gap: 6,
+    gap: 12,
   },
   cardPressed: { opacity: 0.7 },
+  courtPhoto: { width: 96, height: 104, borderRadius: 10 },
+  cardDetails: { flex: 1, gap: 6 },
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   venueName: { fontSize: 17, fontWeight: "700", color: "#1E293B", flex: 1 },
   price: { fontSize: 15, fontWeight: "700", color: "#059669" },

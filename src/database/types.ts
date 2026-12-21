@@ -23,6 +23,7 @@ export interface Venue {
   courtCount: number;
   bookingLink: string | null;
   description: string | null;
+  photos: string[];
 }
 
 export type NewVenue = Omit<Venue, 'id'>;
