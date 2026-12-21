@@ -1,23 +1,134 @@
 import { Redirect } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  type ScrollViewInstance,
   View,
 } from "react-native";
 
 import { useAuth } from "@/context/auth";
 import { VenueService } from "@/services/VenueService";
+import MaintenanceDateTimeField from "@/components/MaintenanceDateTimeField";
 import type { Venue } from "@/database/types";
 import { confirmDestructiveAction } from "@/utils/confirmation";
 
 const venueService = new VenueService();
 
+function DropdownField({
+  label,
+  placeholder,
+  options,
+  selected,
+  onChange,
+  multiple = false,
+  numeric = false,
+}: {
+  label: string;
+  placeholder: string;
+  options: string[];
+  selected: string[];
+  onChange: (values: string[]) => void;
+  multiple?: boolean;
+  numeric?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState("");
+  const value = selected.join(", ");
+
+  function addOption() {
+    const next = draft.trim();
+    if (!next) return;
+    onChange(multiple ? [...new Set([...selected, next])] : [next]);
+    setDraft("");
+    setAdding(false);
+    if (!multiple) setOpen(false);
+  }
+
+  return (
+    <View style={styles.dropdownWrap}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((current) => !current)}
+        style={styles.dropdownTrigger}
+      >
+        <Text style={[styles.dropdownValue, !value && styles.dropdownPlaceholder]}>
+          {value || placeholder}
+        </Text>
+        <Text style={styles.dropdownArrow}>{open ? "▲" : "▼"}</Text>
+      </Pressable>
+      {open ? (
+        <View style={styles.dropdownMenu}>
+          <ScrollView nestedScrollEnabled style={styles.dropdownOptions}>
+            {options.map((option) => {
+              const active = selected.includes(option);
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    if (multiple) {
+                      onChange(
+                        active
+                          ? selected.filter((item) => item !== option)
+                          : [...selected, option],
+                      );
+                    } else {
+                      onChange([option]);
+                      setOpen(false);
+                    }
+                  }}
+                  style={[styles.dropdownOption, active && styles.dropdownOptionActive]}
+                >
+                  <Text style={styles.dropdownOptionText}>
+                    {multiple ? `${active ? "✓ " : "○ "}${option}` : option}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          {adding ? (
+            <View style={styles.addOptionRow}>
+              <TextInput
+                style={[styles.input, styles.addOptionInput]}
+                placeholder={
+                  numeric && label === "Price / hr"
+                    ? "Enter price per hour"
+                    : `Enter ${label.toLowerCase()}`
+                }
+                keyboardType={numeric ? "decimal-pad" : "default"}
+                value={draft}
+                onChangeText={setDraft}
+              />
+              <Pressable accessibilityRole="button" onPress={addOption} style={styles.addOptionButton}>
+                <Text style={styles.addOptionText}>Add</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setAdding(true)}
+              style={styles.addNewOption}
+            >
+              <Text style={styles.addNewOptionText}>+ Add new {label.toLowerCase()}</Text>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export default function AdminVenuesScreen() {
   const { user } = useAuth();
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingVenueId, setEditingVenueId] = useState<number | null>(null);
@@ -32,6 +143,14 @@ export default function AdminVenuesScreen() {
   const [courtsText, setCourtsText] = useState("1");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const locationOptions = [...new Set(venues.map((venue) => venue.location))].sort();
+  const sportOptions = [...new Set(venues.flatMap((venue) => venue.sports))].sort();
+  const priceOptions = [...new Set(venues.map((venue) => String(venue.pricePerHour)))].sort(
+    (left, right) => Number(left) - Number(right),
+  );
+  const courtCountOptions = [...new Set(venues.map((venue) => String(venue.courtCount)))].sort(
+    (left, right) => Number(left) - Number(right),
+  );
 
   async function loadVenues() {
     const rows = await venueService.getVenues();
@@ -87,6 +206,7 @@ export default function AdminVenuesScreen() {
     setDescription(venue.description ?? "");
     setError(null);
     setShowForm(true);
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
   }
 
   async function handleSaveVenue() {
@@ -152,7 +272,11 @@ export default function AdminVenuesScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      ref={scrollViewRef}
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
       <View style={styles.header}>
         <Text style={styles.title}>Manage Venues</Text>
         <Pressable
@@ -187,47 +311,62 @@ export default function AdminVenuesScreen() {
             value={name}
             onChangeText={setName}
           />
-          <TextInput
-            style={styles.input}
-            placeholder="Location (e.g. Tagum City)"
-            value={location}
-            onChangeText={setLocation}
+          <DropdownField
+            label="Location"
+            placeholder="Choose or add a location"
+            options={locationOptions}
+            selected={location ? [location] : []}
+            onChange={(values) => setLocation(values[0] ?? "")}
           />
-          <TextInput
-            style={styles.input}
-            placeholder="Sports (comma-separated: Basketball, Badminton)"
-            value={sportsText}
-            onChangeText={setSportsText}
+          <DropdownField
+            label="Sports"
+            placeholder="Choose or add sports"
+            options={sportOptions}
+            selected={sportsText.split(",").map((sport) => sport.trim()).filter(Boolean)}
+            multiple
+            onChange={(values) => setSportsText(values.join(", "))}
           />
           <View style={styles.row}>
-            <TextInput
-              style={[styles.input, styles.half]}
-              placeholder="Price / hr"
-              keyboardType="numeric"
-              value={priceText}
-              onChangeText={setPriceText}
-            />
-            <TextInput
-              style={[styles.input, styles.half]}
-              placeholder="Courts"
-              keyboardType="numeric"
-              value={courtsText}
-              onChangeText={setCourtsText}
-            />
+            <View style={styles.half}>
+              <DropdownField
+                label="Price / hr"
+                placeholder="Choose or add a price"
+                options={priceOptions}
+                selected={priceText ? [priceText] : []}
+                numeric
+                onChange={(values) => setPriceText(values[0] ?? "")}
+              />
+            </View>
+            <View style={styles.half}>
+              <DropdownField
+                label="Courts"
+                placeholder="Choose or add a court count"
+                options={courtCountOptions}
+                selected={courtsText ? [courtsText] : []}
+                numeric
+                onChange={(values) => setCourtsText(values[0] ?? "")}
+              />
+            </View>
           </View>
           <View style={styles.row}>
-            <TextInput
-              style={[styles.input, styles.half]}
-              placeholder="Open (08:00)"
-              value={openTime}
-              onChangeText={setOpenTime}
-            />
-            <TextInput
-              style={[styles.input, styles.half]}
-              placeholder="Close (22:00)"
-              value={closeTime}
-              onChangeText={setCloseTime}
-            />
+            <View style={styles.half}>
+              <Text style={styles.fieldLabel}>Opens</Text>
+              <MaintenanceDateTimeField
+                mode="time"
+                label="Opening time"
+                value={openTime}
+                onChange={setOpenTime}
+              />
+            </View>
+            <View style={styles.half}>
+              <Text style={styles.fieldLabel}>Closes</Text>
+              <MaintenanceDateTimeField
+                mode="time"
+                label="Closing time"
+                value={closeTime}
+                onChange={setCloseTime}
+              />
+            </View>
           </View>
           <TextInput
             style={styles.input}
@@ -310,6 +449,40 @@ const styles = StyleSheet.create({
     borderColor: "#E2E8F0",
   },
   formTitle: { fontSize: 16, fontWeight: "700", color: "#1E293B" },
+  fieldLabel: { color: "#334155", fontSize: 13, fontWeight: "600" },
+  dropdownWrap: { gap: 5 },
+  dropdownTrigger: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    borderRadius: 10,
+    backgroundColor: "#FFFFFF",
+  },
+  dropdownValue: { flex: 1, color: "#0F172A", fontSize: 14 },
+  dropdownPlaceholder: { color: "#94A3B8" },
+  dropdownArrow: { color: "#64748B", fontSize: 11 },
+  dropdownMenu: {
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 10,
+    backgroundColor: "#FFFFFF",
+    overflow: "hidden",
+  },
+  dropdownOptions: { maxHeight: 180 },
+  dropdownOption: { paddingHorizontal: 12, paddingVertical: 10 },
+  dropdownOptionActive: { backgroundColor: "#ECFDF5" },
+  dropdownOptionText: { color: "#334155", fontSize: 14 },
+  addNewOption: { padding: 11, borderTopWidth: 1, borderTopColor: "#E2E8F0" },
+  addNewOptionText: { color: "#047857", fontSize: 13, fontWeight: "600" },
+  addOptionRow: { flexDirection: "row", alignItems: "center", gap: 8, padding: 8, borderTopWidth: 1, borderTopColor: "#E2E8F0" },
+  addOptionInput: { flex: 1, minWidth: 0 },
+  addOptionButton: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, backgroundColor: "#059669" },
+  addOptionText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
   row: { flexDirection: "row", gap: 10 },
   half: { flex: 1 },
   input: {
