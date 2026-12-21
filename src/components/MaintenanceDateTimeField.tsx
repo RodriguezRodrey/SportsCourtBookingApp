@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Modal,
   Platform,
+  ScrollView,
   Pressable,
   StyleSheet,
   Text,
@@ -14,6 +15,7 @@ type MaintenanceDateTimeFieldProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  timeOptions?: string[];
 };
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,16 +77,29 @@ export default function MaintenanceDateTimeField({
   label,
   value,
   onChange,
+  timeOptions,
 }: MaintenanceDateTimeFieldProps) {
   const [isPickerVisible, setIsPickerVisible] = useState(false);
   const pickerValue = getPickerValue(value, mode);
   const placeholder = `Select ${label.toLowerCase()}`;
+  const timeValues = timeOptions ?? Array.from({ length: 48 }, (_, index) =>
+    `${String(Math.floor(index / 2)).padStart(2, "0")}:${String((index % 2) * 30).padStart(2, "0")}`,
+  );
+  const timeChoices = timeValues.map((timeValue) => {
+    const [hour, minute] = timeValue.split(":").map(Number);
+    const displayHour = hour % 12 || 12;
+    const period = hour < 12 ? "AM" : "PM";
+    return { value: timeValue, label: `${displayHour}:${String(minute).padStart(2, "0")} ${period}` };
+  });
+  const displayValue = mode === "time" && TIME_PATTERN.test(value)
+    ? timeChoices.find((choice) => choice.value === value)?.label ?? value
+    : value;
 
   return (
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={value ? `${label}: ${value}` : placeholder}
+        accessibilityLabel={value ? `${label}: ${displayValue}` : placeholder}
         onPress={() => setIsPickerVisible(true)}
         style={({ pressed }) => [
           styles.field,
@@ -92,17 +107,59 @@ export default function MaintenanceDateTimeField({
         ]}
       >
         <Text style={[styles.fieldText, !value && styles.placeholder]}>
-          {value || placeholder}
+          {displayValue || placeholder}
         </Text>
       </Pressable>
 
-      {Platform.OS === "android" && isPickerVisible ? (
+      {mode === "time" ? (
+        <Modal
+          visible={isPickerVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setIsPickerVisible(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.pickerCard}>
+              <Text style={styles.pickerTitle}>{label}</Text>
+              <ScrollView style={styles.timeList}>
+                <View style={styles.timeGrid}>
+                  {timeChoices.map((choice) => (
+                    <Pressable
+                      key={choice.value}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: choice.value === value }}
+                      onPress={() => {
+                        onChange(choice.value);
+                        setIsPickerVisible(false);
+                      }}
+                      style={[styles.timeOption, choice.value === value && styles.timeOptionActive]}
+                    >
+                      <Text style={[styles.timeOptionText, choice.value === value && styles.timeOptionTextActive]}>
+                        {choice.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {timeChoices.length === 0 ? (
+                  <Text style={styles.emptyTimes}>
+                    No available times for this date.
+                  </Text>
+                ) : null}
+              </ScrollView>
+              <Pressable accessibilityRole="button" onPress={() => setIsPickerVisible(false)} style={styles.doneButton}>
+                <Text style={styles.doneButtonText}>Close</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
+
+      {mode === "date" && Platform.OS === "android" && isPickerVisible ? (
         <DateTimePicker
           value={pickerValue}
           mode={mode}
           presentation="dialog"
           display="default"
-          is24Hour={mode === "time"}
           accentColor="#059669"
           onValueChange={(_, selectedValue) => {
             onChange(formatPickerValue(selectedValue, mode));
@@ -112,7 +169,7 @@ export default function MaintenanceDateTimeField({
         />
       ) : null}
 
-      {Platform.OS === "ios" ? (
+      {mode === "date" && Platform.OS === "ios" ? (
         <Modal
           visible={isPickerVisible}
           transparent
@@ -124,7 +181,7 @@ export default function MaintenanceDateTimeField({
               <DateTimePicker
                 value={pickerValue}
                 mode={mode}
-                display={mode === "date" ? "inline" : "spinner"}
+                display="inline"
                 accentColor="#059669"
                 onValueChange={(_, selectedValue) => {
                   onChange(formatPickerValue(selectedValue, mode));
@@ -180,6 +237,46 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "#FFFFFF",
     gap: 12,
+  },
+  pickerTitle: {
+    color: "#0F172A",
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  timeList: {
+    maxHeight: 360,
+  },
+  emptyTimes: {
+    paddingVertical: 16,
+    color: "#64748B",
+    textAlign: "center",
+  },
+  timeGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  timeOption: {
+    width: "48%",
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    backgroundColor: "#FFFFFF",
+  },
+  timeOptionActive: {
+    borderColor: "#059669",
+    backgroundColor: "#ECFDF5",
+  },
+  timeOptionText: {
+    color: "#334155",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  timeOptionTextActive: {
+    color: "#047857",
   },
   doneButton: {
     minHeight: 44,

@@ -294,6 +294,7 @@ export default function RescheduleBookingScreen() {
         mode="time"
         label="Start time"
         value={start === null ? "" : toHHMM(start)}
+        timeOptions={slots.filter((slot) => isFree(slot, slot + 60)).map(toHHMM)}
         onChange={(value) => {
           const selectedStart = VenueModel.toMinutes(value);
           if (!isFree(selectedStart, selectedStart + 60)) {

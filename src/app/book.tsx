@@ -282,6 +282,7 @@ export default function BookScreen() {
         mode="time"
         label="Start time"
         value={start === null ? "" : toHHMM(start)}
+        timeOptions={slots.filter((time) => isFree(time, time + 60)).map(toHHMM)}
         onChange={(value) => {
           const selectedStart = toMin(value);
           if (!isFree(selectedStart, selectedStart + 60)) {
