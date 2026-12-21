@@ -1,18 +1,18 @@
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 
 import { useAuth } from "@/context/auth";
 import { createVenue, deleteVenue, getVenues } from "@/database/db";
 import type { Venue } from "@/database/types";
+import { confirmDestructiveAction } from "@/utils/confirmation";
 
 export default function AdminVenuesScreen() {
   const { user } = useAuth();
@@ -105,20 +105,21 @@ export default function AdminVenuesScreen() {
   }
 
   function handleDeleteVenue(venue: Venue) {
-    Alert.alert(
-      "Delete venue?",
-      `Remove "${venue.name}" and all its bookings?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            void deleteVenue(venue.id).then(loadVenues);
-          },
-        },
-      ],
-    );
+    confirmDestructiveAction({
+      title: "Delete venue?",
+      message: `Remove "${venue.name}" and all its bookings?`,
+      cancelLabel: "Cancel",
+      confirmLabel: "Delete",
+      onConfirm: () => {
+        void deleteVenue(venue.id)
+          .then(loadVenues)
+          .catch((err: unknown) => {
+            setError(
+              err instanceof Error ? err.message : "Could not delete venue.",
+            );
+          });
+      },
+    });
   }
 
   return (
@@ -136,10 +137,10 @@ export default function AdminVenuesScreen() {
         </Pressable>
       </View>
 
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
       {showForm ? (
         <View style={styles.formCard}>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-
           <TextInput
             style={styles.input}
             placeholder="Venue name"

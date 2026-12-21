@@ -1,11 +1,11 @@
 import { useAuth } from "@/context/auth";
 import { cancelBooking, getAllBookings, getVenues } from "@/database/db";
 import type { Booking } from "@/database/types";
+import { confirmDestructiveAction } from "@/utils/confirmation";
 import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -43,20 +43,23 @@ export default function AdminScreen() {
   }
 
   function handleCancelBooking(booking: Booking) {
-    Alert.alert(
-      "Cancel booking?",
-      `Cancel ${booking.venueName ?? "Venue"} (Court ${booking.courtNumber}) on ${booking.date}?`,
-      [
-        { text: "Keep", style: "cancel" },
-        {
-          text: "Cancel booking",
-          style: "destructive",
-          onPress: () => {
-            void cancelBooking(booking.id).then(loadDashboard);
-          },
-        },
-      ],
-    );
+    confirmDestructiveAction({
+      title: "Cancel booking?",
+      message: `Cancel ${booking.venueName ?? "Venue"} (Court ${booking.courtNumber}) on ${booking.date}?`,
+      cancelLabel: "Keep",
+      confirmLabel: "Cancel booking",
+      onConfirm: () => {
+        void cancelBooking(booking.id)
+          .then(loadDashboard)
+          .catch((err: unknown) => {
+            setError(
+              err instanceof Error
+                ? err.message
+                : "Could not cancel the booking.",
+            );
+          });
+      },
+    });
   }
 
   useEffect(() => {
@@ -165,6 +168,17 @@ export default function AdminScreen() {
         ]}
       >
         <Text style={styles.manageButtonText}>Manage Venues</Text>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push("/admin-maintenance")}
+        style={({ pressed }) => [
+          styles.manageButton,
+          pressed && styles.buttonPressed,
+        ]}
+      >
+        <Text style={styles.manageButtonText}>Manage Maintenance</Text>
       </Pressable>
 
       {error ? (

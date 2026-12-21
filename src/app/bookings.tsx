@@ -2,9 +2,17 @@
 import { useAuth } from "@/context/auth";
 import { cancelBooking, getBookingsByUser } from "@/database/db";
 import type { Booking } from "@/database/types";
+import { confirmDestructiveAction } from "@/utils/confirmation";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 function isUpcoming(b: Booking) {
   if (b.status !== "confirmed") return false;
@@ -40,17 +48,23 @@ export default function MyBookingsScreen() {
   );
 
   function confirmCancel(b: Booking) {
-    Alert.alert("Cancel booking?", `${b.venueName}, ${b.date} at ${b.startTime}`, [
-      { text: "Keep booking", style: "cancel" },
-      {
-        text: "Cancel booking",
-        style: "destructive",
-        onPress: async () => {
-          await cancelBooking(b.id);
-          await load();
-        },
+    confirmDestructiveAction({
+      title: "Cancel booking?",
+      message: `${b.venueName}, ${b.date} at ${b.startTime}`,
+      cancelLabel: "Keep booking",
+      confirmLabel: "Cancel booking",
+      onConfirm: () => {
+        void cancelBooking(b.id)
+          .then(load)
+          .catch((err: unknown) => {
+            setError(
+              err instanceof Error
+                ? err.message
+                : "Could not cancel the booking.",
+            );
+          });
       },
-    ]);
+    });
   }
 
   const upcoming = bookings.filter(isUpcoming).reverse(); // soonest first
