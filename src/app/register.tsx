@@ -51,6 +51,7 @@ export default function RegisterScreen() {
         <TextInput
           style={styles.input}
           placeholder="Juan Dela Cruz"
+          placeholderTextColor="#94A3B8"
           value={name}
           onChangeText={setName}
         />
@@ -59,6 +60,7 @@ export default function RegisterScreen() {
         <TextInput
           style={styles.input}
           placeholder="you@example.com"
+          placeholderTextColor="#94A3B8"
           autoCapitalize="none"
           keyboardType="email-address"
           value={email}
@@ -69,6 +71,7 @@ export default function RegisterScreen() {
         <TextInput
           style={styles.input}
           placeholder="At least 6 characters"
+          placeholderTextColor="#94A3B8"
           secureTextEntry
           value={password}
           onChangeText={setPassword}

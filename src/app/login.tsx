@@ -1,7 +1,14 @@
 import { useAuth } from "@/context/auth";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from "react-native";
 
 import { loginUser } from "@/database/db";
 
@@ -11,6 +18,7 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { setUser } = useAuth();
+  const passwordInputRef = useRef<TextInputInstance>(null);
 
   async function handleLogin() {
     if (!email.trim() || !password) {
@@ -52,16 +60,23 @@ export default function LoginScreen() {
           placeholder="Enter your email"
           autoCapitalize="none"
           keyboardType="email-address"
+          returnKeyType="next"
           value={email}
           onChangeText={setEmail}
+          onSubmitEditing={() => passwordInputRef.current?.focus()}
+          editable={!isLoading}
         />
         <Text style={styles.label}>Password</Text>
         <TextInput
+          ref={passwordInputRef}
           style={styles.input}
           placeholder="Enter your password"
           secureTextEntry
+          returnKeyType="go"
           value={password}
           onChangeText={setPassword}
+          onSubmitEditing={() => void handleLogin()}
+          editable={!isLoading}
         />
         <Pressable
           style={[styles.button, isLoading && styles.buttonDisabled]}
@@ -79,11 +94,6 @@ export default function LoginScreen() {
           </Text>
         </Pressable>
 
-        <View style={styles.hintBox}>
-          <Text style={styles.hintTitle}>Seeded test accounts</Text>
-          <Text style={styles.hintText}>User: user@court.app / user123</Text>
-          <Text style={styles.hintText}>Admin: admin@court.app / admin123</Text>
-        </View>
       </View>
     </View>
   );
@@ -150,22 +160,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "600",
-  },
-  hintBox: {
-    marginTop: 8,
-    padding: 12,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
-    gap: 2,
-  },
-  hintTitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#475569",
-  },
-  hintText: {
-    fontSize: 12,
-    color: "#64748B",
   },
   linkText: {
     textAlign: "center",
