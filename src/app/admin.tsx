@@ -1,6 +1,7 @@
 import { useAuth } from "@/context/auth";
-import { cancelBooking, getAllBookings, getVenues } from "@/database/db";
-import type { Booking } from "@/database/types";
+import { getVenues } from "@/database/db";
+import type { Booking, Venue } from "@/database/types";
+import { bookingService } from "@/services/BookingService";
 import { confirmDestructiveAction } from "@/utils/confirmation";
 import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -14,14 +15,18 @@ import {
 } from "react-native";
 
 async function fetchDashboardData() {
-  const [venues, bookings] = await Promise.all([getVenues(), getAllBookings()]);
-  return { venueCount: venues.length, bookings };
+  const [venues, bookings] = await Promise.all([
+    getVenues(),
+    bookingService.getAllBookings(),
+  ]);
+  return { venues, bookings };
 }
 
 export default function AdminScreen() {
   const { user, logout } = useAuth();
-  const [venueCount, setVenueCount] = useState(0);
+  const [venues, setVenues] = useState<Venue[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [activeDashboardTab, setActiveDashboardTab] = useState<"venues" | "bookings">("venues");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +36,7 @@ export default function AdminScreen() {
 
     try {
       const data = await fetchDashboardData();
-      setVenueCount(data.venueCount);
+      setVenues(data.venues);
       setBookings(data.bookings);
     } catch (err) {
       setError(
@@ -49,7 +54,8 @@ export default function AdminScreen() {
       cancelLabel: "Keep",
       confirmLabel: "Cancel booking",
       onConfirm: () => {
-        void cancelBooking(booking.id)
+        void bookingService
+          .cancelBooking(booking.id)
           .then(loadDashboard)
           .catch((err: unknown) => {
             setError(
@@ -68,7 +74,7 @@ export default function AdminScreen() {
     fetchDashboardData()
       .then((data) => {
         if (isActive) {
-          setVenueCount(data.venueCount);
+          setVenues(data.venues);
           setBookings(data.bookings);
         }
       })
@@ -147,7 +153,7 @@ export default function AdminScreen() {
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
           <Text style={styles.statLabel}>Venues</Text>
-          <Text style={styles.statValue}>{isLoading ? "—" : venueCount}</Text>
+          <Text style={styles.statValue}>{isLoading ? "—" : venues.length}</Text>
           <Text style={styles.statHint}>Available in the app</Text>
         </View>
         <View style={styles.statCard}>
@@ -188,27 +194,61 @@ export default function AdminScreen() {
         </View>
       ) : null}
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Recent bookings</Text>
-        {!isLoading ? (
-          <Text style={styles.sectionMeta}>{bookings.length} total</Text>
-        ) : null}
+      <View style={styles.dashboardTabs}>
+        <Pressable accessibilityRole="button" onPress={() => setActiveDashboardTab("venues")} style={[styles.dashboardTab, activeDashboardTab === "venues" && styles.dashboardTabActive]}>
+          <Text style={[styles.dashboardTabText, activeDashboardTab === "venues" && styles.dashboardTabTextActive]}>Venues ({venues.length})</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setActiveDashboardTab("bookings")} style={[styles.dashboardTab, activeDashboardTab === "bookings" && styles.dashboardTabActive]}>
+          <Text style={[styles.dashboardTabText, activeDashboardTab === "bookings" && styles.dashboardTabTextActive]}>Bookings ({bookings.length})</Text>
+        </Pressable>
       </View>
 
-      {isLoading && bookings.length === 0 ? (
+      {activeDashboardTab === "venues" && isLoading && venues.length === 0 ? (
+        <View style={styles.loadingCard}>
+          <ActivityIndicator color="#059669" />
+          <Text style={styles.loadingText}>Loading venues...</Text>
+        </View>
+      ) : activeDashboardTab === "venues" && venues.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyTitle}>No venues yet</Text>
+          <Text style={styles.emptyMessage}>Add venues to make them available for booking.</Text>
+        </View>
+      ) : activeDashboardTab === "venues" ? (
+        <>
+          {venues.map((venue) => (
+            <View key={venue.id} style={styles.venueCard}>
+              <View style={styles.bookingDetails}>
+                <Text style={styles.bookingVenue}>{venue.name}</Text>
+                <Text style={styles.bookingMeta}>{venue.location}</Text>
+                <Text style={styles.bookingMeta}>
+                  {venue.sports.join(", ")} · {venue.openTime}–{venue.closeTime}
+                </Text>
+              </View>
+              <View style={styles.venueSummary}>
+                <Text style={styles.venuePrice}>₱{venue.pricePerHour}/hr</Text>
+                <Text style={styles.bookingMeta}>
+                  {venue.courtCount} {venue.courtCount === 1 ? "court" : "courts"}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </>
+      ) : null}
+
+      {activeDashboardTab === "bookings" && isLoading && bookings.length === 0 ? (
         <View style={styles.loadingCard}>
           <ActivityIndicator color="#059669" />
           <Text style={styles.loadingText}>Loading bookings...</Text>
         </View>
-      ) : bookings.length === 0 ? (
+      ) : activeDashboardTab === "bookings" && bookings.length === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>No bookings yet</Text>
           <Text style={styles.emptyMessage}>
             New bookings will appear here.
           </Text>
         </View>
-      ) : (
-        bookings.slice(0, 5).map((booking) => (
+      ) : activeDashboardTab === "bookings" ? (
+        bookings.map((booking) => (
           <View key={booking.id} style={styles.bookingCard}>
             <View style={styles.bookingDetails}>
               <Text style={styles.bookingVenue}>
@@ -248,7 +288,7 @@ export default function AdminScreen() {
             </View>
           </View>
         ))
-      )}
+      ) : null}
     </ScrollView>
   );
 }
@@ -417,6 +457,24 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
+  venueCard: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+    padding: 15,
+    borderRadius: 14,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  dashboardTabs: { flexDirection: "row", padding: 4, borderRadius: 11, backgroundColor: "#E2E8F0", gap: 4 },
+  dashboardTab: { flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 8 },
+  dashboardTabActive: { backgroundColor: "#FFFFFF" },
+  dashboardTabText: { color: "#64748B", fontSize: 13, fontWeight: "600" },
+  dashboardTabTextActive: { color: "#047857" },
+  venueSummary: { alignItems: "flex-end", gap: 4 },
+  venuePrice: { color: "#059669", fontSize: 14, fontWeight: "700" },
   bookingVenue: {
     color: "#1E293B",
     fontSize: 15,

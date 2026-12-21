@@ -1,7 +1,8 @@
 // src/app/submit-booking.tsx
 import { useAuth } from "@/context/auth";
+import { getVenueById } from "@/database/db";
 import type { BookingResult } from "@/database/db";
-import { bookCourt, getVenueById } from "@/database/db";
+import { bookingService } from "@/services/BookingService";
 import type { Venue } from "@/database/types";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -78,7 +79,7 @@ export default function SubmitBookingScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      const res = await bookCourt({
+      const res = await bookingService.createBooking({
         userId: user.id,
         venueId: venue.id,
         courtNumber: Number(p.court),

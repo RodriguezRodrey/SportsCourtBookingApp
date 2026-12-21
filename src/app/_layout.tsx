@@ -20,7 +20,7 @@ function AppNavigator() {
 
   const homeRoute = user?.role === "admin" ? "/admin" : "/user";
   const userDeniedRoute = user ? "/admin" : "/login";
-  const adminDeniedrRoute = user ? "/user" : "/login";
+  const adminDeniedRoute = user ? "/user" : "/login";
 
   return (
     <Stack>
@@ -61,7 +61,7 @@ function AppNavigator() {
       {/* Admin */}
       <Stack.Protected
         guard={user?.role === "admin"}
-        redirectTo={adminDeniedrRoute}
+        redirectTo={adminDeniedRoute}
       >
         <Stack.Screen name="admin" />
         <Stack.Screen name="admin-venues" />

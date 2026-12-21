@@ -1,6 +1,6 @@
 // src/app/bookings.tsx
 import { useAuth } from "@/context/auth";
-import { cancelBooking, getBookingsByUser } from "@/database/db";
+import { bookingService } from "@/services/BookingService";
 import type { Booking } from "@/database/types";
 import { confirmDestructiveAction } from "@/utils/confirmation";
 import { router, useFocusEffect } from "expo-router";
@@ -32,7 +32,7 @@ export default function MyBookingsScreen() {
     if (!user) return;
     try {
       setError(null);
-      setBookings(await getBookingsByUser(user.id));
+      setBookings(await bookingService.getBookingsByUser(user.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load bookings.");
     } finally {
@@ -54,7 +54,8 @@ export default function MyBookingsScreen() {
       cancelLabel: "Keep booking",
       confirmLabel: "Cancel booking",
       onConfirm: () => {
-        void cancelBooking(b.id)
+        void bookingService
+          .cancelBooking(b.id)
           .then(load)
           .catch((err: unknown) => {
             setError(

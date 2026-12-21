@@ -1,6 +1,6 @@
 // src/app/booking-confirmed.tsx
 import { useAuth } from "@/context/auth";
-import { getBookingById } from "@/database/db";
+import { bookingService } from "@/services/BookingService";
 import type { Booking } from "@/database/types";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -45,7 +45,8 @@ export default function BookingConfirmedScreen() {
 
   useEffect(() => {
     let active = true;
-    getBookingById(Number(id))
+    bookingService
+      .getBookingById(Number(id))
       .then((b) => {
         // Only show a booking that belongs to the logged-in user.
         if (active) setBooking(b && b.userId === user?.id ? b : null);

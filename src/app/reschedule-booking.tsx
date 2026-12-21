@@ -1,13 +1,12 @@
 import {
-  getBookingById,
-  getBookingsForVenueOnDate,
   getMaintenanceByVenue,
   getVenueById,
-  rescheduleBooking,
   type RescheduleResult,
 } from "@/database/db";
+import { bookingService } from "@/services/BookingService";
 import type { Booking, Maintenance, Venue } from "@/database/types";
 import { useAuth } from "@/context/auth";
+import MaintenanceDateTimeField from "@/components/MaintenanceDateTimeField";
 import { VenueModel } from "@/models/VenueModel";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -86,7 +85,7 @@ export default function RescheduleBookingScreen() {
     let active = true;
     (async () => {
       try {
-        const found = await getBookingById(bookingId);
+        const found = await bookingService.getBookingById(bookingId);
         if (!active) return;
         if (!found || found.userId !== user?.id) {
           setError("We couldn't find that booking.");
@@ -134,7 +133,8 @@ export default function RescheduleBookingScreen() {
   useEffect(() => {
     if (!booking) return;
     let active = true;
-    getBookingsForVenueOnDate(booking.venueId, date)
+    bookingService
+      .getBookingsForVenueOnDate(booking.venueId, date)
       .then((rows) => {
         if (active) setDayBookings(rows);
       })
@@ -202,6 +202,8 @@ export default function RescheduleBookingScreen() {
   for (let time = openMinutes; time + 60 <= closeMinutes; time += 60) {
     slots.push(time);
   }
+  const availableSlotCount = slots.filter((slot) => isFree(slot, slot + 60)).length;
+  const maxBookableDate = dates[dates.length - 1].key;
 
   async function saveReschedule() {
     if (start === null || !user) {
@@ -212,7 +214,7 @@ export default function RescheduleBookingScreen() {
     setError(null);
     try {
       const end = start + hours * 60;
-      const result = await rescheduleBooking(currentBooking.id, user.id, {
+      const result = await bookingService.rescheduleBooking(currentBooking.id, user.id, {
         courtNumber: court,
         date,
         startTime: toHHMM(start),
@@ -240,29 +242,20 @@ export default function RescheduleBookingScreen() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Text style={styles.label}>New date</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-      >
-        {dates.map((item) => (
-          <Pressable
-            key={item.key}
-            accessibilityRole="button"
-            accessibilityState={{ selected: item.key === date }}
-            onPress={() => {
-              setDate(item.key);
-              setStart(null);
-              setError(null);
-            }}
-            style={[styles.chip, item.key === date && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, item.key === date && styles.chipTextActive]}>
-              {item.label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <MaintenanceDateTimeField
+        mode="date"
+        label="Booking date"
+        value={date}
+        onChange={(nextDate) => {
+          if (nextDate < dates[0].key || nextDate > maxBookableDate) {
+            setError("Choose a date within the next 14 days.");
+            return;
+          }
+          setDate(nextDate);
+          setStart(null);
+          setError(null);
+        }}
+      />
 
       {venue.courtCount > 1 ? (
         <>
@@ -297,39 +290,27 @@ export default function RescheduleBookingScreen() {
       ) : null}
 
       <Text style={styles.label}>New start time</Text>
-      <View style={styles.wrap}>
-        {slots.map((slot) => {
-          const disabled = !isFree(slot, slot + 60);
-          return (
-            <Pressable
-              key={slot}
-              accessibilityRole="button"
-              accessibilityState={{ selected: slot === start, disabled }}
-              disabled={disabled}
-              onPress={() => {
-                setStart(slot);
-                setHours(1);
-                setError(null);
-              }}
-              style={[
-                styles.chip,
-                slot === start && styles.chipActive,
-                disabled && styles.chipDisabled,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.chipText,
-                  slot === start && styles.chipTextActive,
-                  disabled && styles.chipTextDisabled,
-                ]}
-              >
-                {toHHMM(slot)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <MaintenanceDateTimeField
+        mode="time"
+        label="Start time"
+        value={start === null ? "" : toHHMM(start)}
+        onChange={(value) => {
+          const selectedStart = VenueModel.toMinutes(value);
+          if (!isFree(selectedStart, selectedStart + 60)) {
+            setStart(null);
+            setError("That start time is unavailable. Choose another time.");
+            return;
+          }
+          setStart(selectedStart);
+          setHours(1);
+          setError(null);
+        }}
+      />
+      {availableSlotCount === 0 ? (
+        <Text style={styles.muted}>
+          No free start times for this court on this date. Try another date or court.
+        </Text>
+      ) : null}
 
       {start !== null ? (
         <>

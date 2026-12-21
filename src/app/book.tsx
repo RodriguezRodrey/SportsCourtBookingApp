@@ -1,10 +1,11 @@
 // src/app/book.tsx
 import {
-  getBookingsForVenueOnDate,
   getMaintenanceByVenue,
   getVenueById,
 } from "@/database/db";
+import { bookingService } from "@/services/BookingService";
 import type { Booking, Maintenance, Venue } from "@/database/types";
+import MaintenanceDateTimeField from "@/components/MaintenanceDateTimeField";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -80,29 +81,7 @@ export default function BookScreen() {
   const [dayBookings, setDayBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const dates = useMemo(() => {
-    const today = new Date();
-    return Array.from({ length: DAYS }, (_, i) => {
-      const d = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate() + i,
-      );
-      return {
-        key: toDateKey(d),
-        label:
-          i === 0
-            ? "Today"
-            : d.toLocaleDateString("en-PH", {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              }),
-      };
-    });
-  }, []);
-
-  const [date, setDate] = useState(dates[0].key);
+  const [date, setDate] = useState(() => toDateKey(new Date()));
   const [court, setCourt] = useState(1);
   const [activity, setActivity] = useState("");
   const [start, setStart] = useState<number | null>(null);
@@ -139,7 +118,8 @@ export default function BookScreen() {
   /* load that day's bookings whenever the date changes */
   useEffect(() => {
     let active = true;
-    getBookingsForVenueOnDate(venueId, date)
+    bookingService
+      .getBookingsForVenueOnDate(venueId, date)
       .then((rows) => {
         if (active) setDayBookings(rows);
       })
@@ -199,6 +179,12 @@ export default function BookScreen() {
 
   const slots: number[] = [];
   for (let t = open; t + 60 <= close; t += 60) slots.push(t);
+  const availableSlotCount = slots.filter((time) =>
+    isFree(time, time + 60),
+  ).length;
+  const maxBookableDate = toDateKey(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + DAYS - 1),
+  );
 
   const total = venue.pricePerHour * hours;
 
@@ -238,24 +224,21 @@ export default function BookScreen() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Text style={styles.label}>Date</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-      >
-        {dates.map((d) => (
-          <Chip
-            key={d.key}
-            label={d.label}
-            active={d.key === date}
-            onPress={() => {
-              setDate(d.key);
-              setStart(null);
-              setError(null);
-            }}
-          />
-        ))}
-      </ScrollView>
+      <MaintenanceDateTimeField
+        mode="date"
+        label="Booking date"
+        value={date}
+        onChange={(nextDate) => {
+          const todayKey = toDateKey(new Date());
+          if (nextDate < todayKey || nextDate > maxBookableDate) {
+            setError("Choose a date within the next 14 days.");
+            return;
+          }
+          setDate(nextDate);
+          setStart(null);
+          setError(null);
+        }}
+      />
 
       {venue.courtCount > 1 ? (
         <>
@@ -295,22 +278,23 @@ export default function BookScreen() {
       ) : null}
 
       <Text style={styles.label}>Start time</Text>
-      <View style={styles.wrap}>
-        {slots.map((t) => (
-          <Chip
-            key={t}
-            label={toHHMM(t)}
-            active={t === start}
-            disabled={!isFree(t, t + 60)}
-            onPress={() => {
-              setStart(t);
-              setHours(1);
-              setError(null);
-            }}
-          />
-        ))}
-      </View>
-      {slots.every((t) => !isFree(t, t + 60)) ? (
+      <MaintenanceDateTimeField
+        mode="time"
+        label="Start time"
+        value={start === null ? "" : toHHMM(start)}
+        onChange={(value) => {
+          const selectedStart = toMin(value);
+          if (!isFree(selectedStart, selectedStart + 60)) {
+            setStart(null);
+            setError("That start time is unavailable. Choose another time.");
+            return;
+          }
+          setStart(selectedStart);
+          setHours(1);
+          setError(null);
+        }}
+      />
+      {availableSlotCount === 0 ? (
         <Text style={styles.muted}>
           No free slots on this court for this day. Try another date or court.
         </Text>
@@ -336,7 +320,8 @@ export default function BookScreen() {
       <Text style={styles.label}>Contact number</Text>
       <TextInput
         style={styles.input}
-        placeholder="09171234567"
+        placeholder="e.g. 09171234567"
+        placeholderTextColor="#94A3B8"
         keyboardType="phone-pad"
         value={contact}
         onChangeText={setContact}

@@ -2,7 +2,6 @@ import { useAuth } from "@/context/auth";
 import {
   addMaintenance,
   deleteMaintenance,
-  getBookingsForVenueOnDate,
   getMaintenanceByVenue,
   getVenues,
 } from "@/database/db";
@@ -11,6 +10,7 @@ import type { Maintenance, Venue } from "@/database/types";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { confirmDestructiveAction } from "@/utils/confirmation";
+import { bookingService } from "@/services/BookingService";
 import {
   ActivityIndicator,
   Pressable,
@@ -147,7 +147,10 @@ export default function AdminMaintenanceScreen() {
     setError(null);
 
     try {
-      const bookings = await getBookingsForVenueOnDate(venue.id, date);
+      const bookings = await bookingService.getBookingsForVenueOnDate(
+        venue.id,
+        date,
+      );
       const conflicts = bookings.filter(
         (booking) =>
           (courtNumber === null || booking.courtNumber === courtNumber) &&
