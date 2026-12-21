@@ -18,9 +18,9 @@ function AppNavigator() {
     );
   }
 
-  const homeRoute = user?.role === "admin" ? "/admin" : "/user";
-  const userDeniedRoute = user ? "/admin" : "/login";
-  const adminDeniedRoute = user ? "/user" : "/login";
+  const homeRoute = user?.role === "admin" ? "admin" : "user";
+  const userDeniedRoute = user ? "admin" : "login";
+  const adminDeniedRoute = user ? "user" : "login";
 
   return (
     <Stack>
