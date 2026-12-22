@@ -37,7 +37,7 @@ function LoginScreen() {
       }
 
       setUser(user);
-      router.replace(user.role === "admin" ? "/admin" : "/courts");
+      router.replace(user.role === "admin" ? "/admin-dashboard" : "/courts");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed.");
     } finally {

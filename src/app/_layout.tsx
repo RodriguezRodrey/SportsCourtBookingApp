@@ -18,8 +18,8 @@ function AppNavigator() {
     );
   }
 
-  const homeRoute = user?.role === "admin" ? "admin" : "courts";
-  const userDeniedRoute = user ? "admin" : "login";
+  const homeRoute = user?.role === "admin" ? "admin-dashboard" : "courts";
+  const userDeniedRoute = user ? "admin-dashboard" : "login";
   const adminDeniedRoute = user ? "courts" : "login";
 
   return (
@@ -63,7 +63,7 @@ function AppNavigator() {
         guard={user?.role === "admin"}
         redirectTo={adminDeniedRoute}
       >
-        <Stack.Screen name="admin" />
+        <Stack.Screen name="admin-dashboard" />
         <Stack.Screen name="admin-venue-details" options={{ title: "Venue details" }} />
         <Stack.Screen name="admin-venues" />
         <Stack.Screen name="admin-maintenance" />
