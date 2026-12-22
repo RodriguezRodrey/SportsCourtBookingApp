@@ -5,6 +5,7 @@ import * as SQLite from "expo-sqlite";
 import { BookingModel } from "@/models/BookingModel";
 import type {
   Booking,
+  BookingDraft,
   Maintenance,
   NewBooking,
   NewMaintenance,
@@ -79,6 +80,14 @@ CREATE TABLE IF NOT EXISTS maintenance (
   end_time     TEXT NOT NULL,
   reason       TEXT,
   CHECK (start_time < end_time)
+);
+
+CREATE TABLE IF NOT EXISTS booking_drafts (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  venue_id INTEGER NOT NULL REFERENCES venues(id) ON DELETE CASCADE,
+  draft TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, venue_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_bookings_court   ON bookings(venue_id, court_number, date);
@@ -305,6 +314,29 @@ export async function deleteVenue(id: number): Promise<void> {
   await db.runAsync("DELETE FROM venues WHERE id = ?", [id]);
 }
 
+export async function getBookingDraft(userId: number, venueId: number): Promise<BookingDraft | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ draft: string }>(
+    "SELECT draft FROM booking_drafts WHERE user_id = ? AND venue_id = ?",
+    [userId, venueId],
+  );
+  return row ? JSON.parse(row.draft) as BookingDraft : null;
+}
+
+export async function saveBookingDraft(userId: number, venueId: number, draft: BookingDraft): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO booking_drafts (user_id, venue_id, draft, updated_at) VALUES (?, ?, ?, datetime('now'))
+     ON CONFLICT(user_id, venue_id) DO UPDATE SET draft=excluded.draft, updated_at=datetime('now')`,
+    [userId, venueId, JSON.stringify(draft)],
+  );
+}
+
+export async function deleteBookingDraft(userId: number, venueId: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM booking_drafts WHERE user_id = ? AND venue_id = ?", [userId, venueId]);
+}
+
 /* ---------- Bookings ---------- */
 
 /** Low-level insert. The screens should call bookCourt() instead, which runs the checks first. */
@@ -408,7 +440,9 @@ export async function bookCourt(b: NewBooking): Promise<BookingResult> {
         result = { ok: false, reason: "CONTACT_BUSY" };
         return;
       }
-      result = { ok: true, id: await createBooking(b) };
+      const bookingId = await createBooking(b);
+      await deleteBookingDraft(b.userId, b.venueId);
+      result = { ok: true, id: bookingId };
     });
   } catch (err) {
     // The trigger fired: someone else got the slot first.

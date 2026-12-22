@@ -1,14 +1,17 @@
 import { withScreenTransition } from "@/components/ScreenTransition";
 // src/app/book.tsx
 import {
+  getBookingDraft,
   getMaintenanceByVenue,
   getVenueById,
+  saveBookingDraft,
 } from "@/database/db";
 import { bookingService } from "@/services/BookingService";
 import type { Booking, Maintenance, Venue } from "@/database/types";
 import MaintenanceDateTimeField from "@/components/MaintenanceDateTimeField";
 import CourtPhotoGallery from "@/components/CourtPhotoGallery";
 import { router, useLocalSearchParams } from "expo-router";
+import { useAuth } from "@/context/auth";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -75,6 +78,7 @@ function Chip({
 /* ---------- screen ---------- */
 
 function BookScreen() {
+  const { user } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const venueId = Number(id);
 
@@ -89,6 +93,7 @@ function BookScreen() {
   const [start, setStart] = useState<number | null>(null);
   const [hours, setHours] = useState(1);
   const [contact, setContact] = useState("");
+  const [draftLoaded, setDraftLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   /* load venue + maintenance once */
@@ -96,14 +101,25 @@ function BookScreen() {
     let active = true;
     (async () => {
       try {
-        const [v, m] = await Promise.all([
+        const [v, m, draft] = await Promise.all([
           getVenueById(venueId),
           getMaintenanceByVenue(venueId),
+          user ? getBookingDraft(user.id, venueId) : Promise.resolve(null),
         ]);
         if (!active) return;
         setVenue(v);
         setMaintenance(m);
-        if (v) setActivity(v.sports[0] ?? "");
+        if (v) {
+          setActivity(draft?.activity ?? v.sports[0] ?? "");
+          if (draft) {
+            setDate(draft.date);
+            setCourt(draft.court);
+            setStart(draft.start);
+            setHours(draft.hours);
+            setContact(draft.contact);
+          }
+        }
+        setDraftLoaded(true);
       } catch (e) {
         if (active) {
           setError(e instanceof Error ? e.message : "Could not load venue.");
@@ -115,7 +131,17 @@ function BookScreen() {
     return () => {
       active = false;
     };
-  }, [venueId]);
+  }, [venueId, user]);
+
+  useEffect(() => {
+    if (!user || !venue || !draftLoaded) return;
+    const timer = setTimeout(() => {
+      void saveBookingDraft(user.id, venueId, { date, court, activity, start, hours, contact }).catch((error: unknown) => {
+        setError(error instanceof Error ? error.message : "Could not save booking draft.");
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [user, venue, venueId, draftLoaded, date, court, activity, start, hours, contact]);
 
   /* load that day's bookings whenever the date changes */
   useEffect(() => {

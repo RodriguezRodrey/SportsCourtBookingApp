@@ -28,6 +28,15 @@ export interface Venue {
 
 export type NewVenue = Omit<Venue, 'id'>;
 
+export interface BookingDraft {
+  date: string;
+  court: number;
+  activity: string;
+  start: number | null;
+  hours: number;
+  contact: string;
+}
+
 export interface Booking {
   id: number;
   userId: number;
