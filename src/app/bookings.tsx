@@ -121,7 +121,7 @@ function MyBookingsScreen() {
       {upcoming.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>No upcoming bookings</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.replace("/user")}>
+          <Pressable accessibilityRole="button" onPress={() => router.replace("/courts")}>
             <Text style={styles.link}>Find a court to book</Text>
           </Pressable>
         </View>

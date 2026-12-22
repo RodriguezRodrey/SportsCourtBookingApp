@@ -232,7 +232,7 @@ function AdminMaintenanceScreen() {
   }
 
   if (!user) return <Redirect href="/login" />;
-  if (user.role !== "admin") return <Redirect href="/user" />;
+  if (user.role !== "admin") return <Redirect href="/courts" />;
 
   const selectedVenue = venues.find((venue) => venue.id === selectedVenueId);
   const isLoadingMaintenance =

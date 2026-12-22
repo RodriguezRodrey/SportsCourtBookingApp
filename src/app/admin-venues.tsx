@@ -185,7 +185,7 @@ function AdminVenuesScreen() {
     return <Redirect href="/login" />;
   }
   if (user.role !== "admin") {
-    return <Redirect href="/user" />;
+    return <Redirect href="/courts" />;
   }
 
   function resetForm() {

@@ -31,7 +31,7 @@ function AdminVenueDetailsScreen() {
   }, [id]);
 
   if (!user) return <Redirect href="/login" />;
-  if (user.role !== "admin") return <Redirect href="/user" />;
+  if (user.role !== "admin") return <Redirect href="/courts" />;
 
   if (loading) {
     return <View style={styles.center}><ActivityIndicator color="#059669" /></View>;

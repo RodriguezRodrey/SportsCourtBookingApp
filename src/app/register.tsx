@@ -27,7 +27,7 @@ function RegisterScreen() {
       const user = await loginUser(email, password);
       if (user) {
         setUser(user);
-        router.replace("/user");
+        router.replace("/courts");
       }
     } catch (err) {
       const message =

@@ -18,9 +18,9 @@ function AppNavigator() {
     );
   }
 
-  const homeRoute = user?.role === "admin" ? "admin" : "user";
+  const homeRoute = user?.role === "admin" ? "admin" : "courts";
   const userDeniedRoute = user ? "admin" : "login";
-  const adminDeniedRoute = user ? "user" : "login";
+  const adminDeniedRoute = user ? "courts" : "login";
 
   return (
     <Stack screenOptions={{ animation: "none" }}>
@@ -37,7 +37,7 @@ function AppNavigator() {
         guard={user?.role === "user"}
         redirectTo={userDeniedRoute}
       >
-        <Stack.Screen name="user" options={{ title: "Courts" }} />
+        <Stack.Screen name="courts" options={{ title: "Courts" }} />
         <Stack.Screen name="book" options={{ title: "Book a court" }} />
         <Stack.Screen
           name="review-booking"

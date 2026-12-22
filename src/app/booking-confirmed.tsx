@@ -122,7 +122,7 @@ function BookingConfirmedScreen() {
       <Pressable
         accessibilityRole="button"
         style={styles.secondary}
-        onPress={() => router.replace("/user")}
+        onPress={() => router.replace("/courts")}
       >
         <Text style={styles.secondaryText}>Book another court</Text>
       </Pressable>

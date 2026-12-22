@@ -1,5 +1,5 @@
 import { withScreenTransition } from "@/components/ScreenTransition";
-// src/app/user.tsx
+// src/app/courts.tsx
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";

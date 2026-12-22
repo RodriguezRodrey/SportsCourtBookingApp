@@ -63,7 +63,7 @@ function ReviewBookingScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>Something went wrong. Please start the booking again.</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.replace("/user")}>
+        <Pressable accessibilityRole="button" onPress={() => router.replace("/courts")}>
           <Text style={styles.link}>Back to courts</Text>
         </Pressable>
       </View>
