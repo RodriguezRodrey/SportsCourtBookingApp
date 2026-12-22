@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
-import { getCourtPhotos } from "@/components/CourtPhoto";
+import { SAMPLE_COURT_PHOTOS } from "@/components/CourtPhoto";
 
 function ZoomablePhoto({
   source,
@@ -79,15 +79,16 @@ function ZoomablePhoto({
 }
 
 export default function CourtPhotoGallery({
-  sports,
   venuePhotos,
   compact = false,
 }: {
-  sports: string[];
   venuePhotos?: string[];
   compact?: boolean;
 }) {
-  const photos = getCourtPhotos(sports, venuePhotos);
+  const hasVenuePhotos = (venuePhotos?.length ?? 0) > 0;
+  const photos = hasVenuePhotos
+    ? venuePhotos!.map((uri) => ({ uri }))
+    : SAMPLE_COURT_PHOTOS;
   const [width, setWidth] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const [viewerVisible, setViewerVisible] = useState(false);
@@ -157,6 +158,11 @@ export default function CourtPhotoGallery({
             </Pressable>
           ))}
         </ScrollView>
+      ) : null}
+      {!hasVenuePhotos ? (
+        <View pointerEvents="none" style={styles.sampleBadge}>
+          <Text style={styles.counterText}>Sample photo</Text>
+        </View>
       ) : null}
       <View pointerEvents="none" style={styles.counter}>
         <Text style={styles.counterText}>{activeIndex + 1} / {photos.length}</Text>
@@ -259,6 +265,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E2E8F0",
     marginBottom: 4,
   },
+  sampleBadge: { position: "absolute", left: 10, top: 10, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 12, backgroundColor: "rgba(15, 23, 42, 0.72)" },
   photo: { height: "100%" },
   viewer: { flex: 1, backgroundColor: "#000", justifyContent: "center" },
   zoomPage: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
