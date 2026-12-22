@@ -78,7 +78,7 @@ function UserScreen() {
             style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
             onPress={() => router.push({ pathname: "/book", params: { id: String(item.id) } })}
           >
-            <CourtPhoto sports={item.sports} photos={item.photos} style={styles.courtPhoto} />
+            <CourtPhoto photos={item.photos} style={styles.courtPhoto} />
             <View style={styles.cardDetails}>
               <View style={styles.cardHeader}>
                 <Text style={styles.venueName}>{item.name}</Text>

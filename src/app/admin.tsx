@@ -219,7 +219,7 @@ function AdminScreen() {
         <>
           {venues.map((venue) => (
             <View key={venue.id} style={styles.venueCard}>
-              <CourtPhotoGallery sports={venue.sports} venuePhotos={venue.photos} compact />
+              <CourtPhotoGallery venuePhotos={venue.photos} compact />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`View ${venue.name} details`}

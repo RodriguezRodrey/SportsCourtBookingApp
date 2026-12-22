@@ -24,6 +24,10 @@ function validateVenue(venue: NewVenue): void {
     throw new Error("Add at least one sport.");
   }
 
+  if (venue.photos.length === 0) {
+    throw new Error("Add at least one real venue photo.");
+  }
+
   if (!Number.isFinite(venue.pricePerHour) || venue.pricePerHour < 0) {
     throw new Error("Price must be a valid non-negative number.");
   }

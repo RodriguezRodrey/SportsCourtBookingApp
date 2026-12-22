@@ -217,7 +217,7 @@ function BookScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <CourtPhotoGallery sports={venue.sports} venuePhotos={venue.photos} />
+      <CourtPhotoGallery venuePhotos={venue.photos} />
       <Text style={styles.title}>{venue.name}</Text>
       <Text style={styles.muted}>
         {venue.location} • {venue.openTime}–{venue.closeTime} • ₱

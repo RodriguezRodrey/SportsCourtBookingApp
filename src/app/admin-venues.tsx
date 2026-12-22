@@ -424,7 +424,7 @@ function AdminVenuesScreen() {
           />
           <View style={styles.photoSection}>
             <View style={styles.photoHeading}>
-              <Text style={styles.fieldLabel}>Venue photos ({photos.length}/6)</Text>
+              <Text style={styles.fieldLabel}>Venue photos ({photos.length}/6) · at least 1 required</Text>
               <Pressable
                 accessibilityRole="button"
                 disabled={isPickingPhotos || photos.length >= 6}

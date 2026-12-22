@@ -42,7 +42,7 @@ function AdminVenueDetailsScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <CourtPhotoGallery sports={venue.sports} venuePhotos={venue.photos} />
+      <CourtPhotoGallery venuePhotos={venue.photos} />
       <Text style={styles.title}>{venue.name}</Text>
       <Text style={styles.muted}>{venue.location}</Text>
       <View style={styles.infoCard}>
